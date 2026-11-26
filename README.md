@@ -33,6 +33,7 @@ Modules:
   sequence + first server into serve/receive splits, scoring runs,
   comebacks and deuce record, using the standard 2-serve/deuce-1-serve
   rotation.
+- `ppperf.evalprompts` / `ppperf.claimcheck`: frozen neutral-v1 point-review prompt (the one the app ships) and an EXPERIMENTAL neutral-v2 candidate (boundaries may stay UNCERTAIN, [SEEN] vs [INFERRED] tags, coaching only when its support is visible). v2 has not been run on any model and is not validated. `claimcheck` only checks the FORM of a pasted v2 response; it cannot tell whether a claim is true.
 - `ppperf.coach`: rule-based score-pattern reads with evidence attached
   (serve leak, receive leak, serve/receive imbalance, deuce record,
   blown leads, opponent runs). Framing contract: score-pattern only;
@@ -49,7 +50,7 @@ PYTHONPATH=. python3 -m ppperf.coach --games 'AABBAABBAABAAABAA,A;BBBBBBBBBBB,B'
 ## Reproducing the tests (clean checkout)
 ```
 python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
-PYTHONPATH=. python3 -m pytest tests -q     # expected: 74 passed, 16 skipped
+PYTHONPATH=. python3 -m pytest tests -q     # expected: 79 passed, 16 skipped
 node --test jstests/core.test.js            # Node 22+; expected: 18 pass
 sh scripts/make_synthetic_videos.sh /tmp/pp-syn   # needs ffmpeg
 node scripts/e2e_app.js /tmp/pp-syn/main.mp4 /tmp/pp-syn/other.mp4 /tmp/pp-out   # needs Google Chrome; ~2 min; expected: 69 PASS, ALL PASSED
