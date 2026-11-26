@@ -1,0 +1,4 @@
+# Python 3.10+. Used by ppperf (numpy, pillow) and the tests (pytest).
+numpy
+pillow
+pytest

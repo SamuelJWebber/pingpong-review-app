@@ -1,3 +1,4 @@
+// Needs a main video longer than 600 s (see scripts/make_synthetic_videos.sh).
 // Real headless-Chrome end-to-end test of app/index.html with real file selection (CDP DOM.setFileInputFiles).
 const {spawn}=require('child_process');const fs=require('fs');const path=require('path');
 const VID=process.argv[2],OTHER=process.argv[3],OUT=process.argv[4]||'/downloads';

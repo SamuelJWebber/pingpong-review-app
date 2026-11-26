@@ -1,4 +1,4 @@
-# pingpong-performance
+# pingpong-performance (review prototype)
 
 Performance analytics for the user's table tennis: ratings, match scores, and
 PingPod replay video, turned into numbers and score-pattern coaching reads.
@@ -46,10 +46,17 @@ PYTHONPATH=. python3 -m ppperf.replay --url 'https://app.pingpod.com/replays/<uu
 PYTHONPATH=. python3 -m ppperf.coach --games 'AABBAABBAABAAABAA,A;BBBBBBBBBBB,B' --player A
 ```
 
-Tests run offline on saved fixtures: `python3 -m pytest tests -q`.
+## Reproducing the tests (clean checkout)
+```
+python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
+PYTHONPATH=. python3 -m pytest tests -q     # expected: 74 passed, 16 skipped
+node --test jstests/core.test.js            # Node 22+; expected: 18 pass
+sh scripts/make_synthetic_videos.sh /tmp/pp-syn   # needs ffmpeg
+node scripts/e2e_app.js /tmp/pp-syn/main.mp4 /tmp/pp-syn/other.mp4 /tmp/pp-out   # needs Google Chrome; ~2 min; expected: 69 PASS, ALL PASSED
+```
+The 16 skips need withheld fixtures (PingPod replay page, rating-site data, scoreboard frame crops). What these tests cover: parsers, score/point logic, the review app's mechanics (marking, status, undo, session files, prompt text, unverified labels). The e2e runs on synthetic test-pattern video, so it checks the app UI only. Nothing here validates a vision model, coaching quality or point-winner detection; no model output is bundled as evidence. Findings from real footage are in docs/ as tentative notes, with the footage withheld.
 
-Integration routes, with verification status and sources:
-the notes in `docs/`.
+Integration notes and their verification status are in `docs/`.
 
 ## Local review app (app/index.html)
 Open in Chrome. No backend, no model calls. Choose video, mark points, pick near/far (user claim), record status by hand
