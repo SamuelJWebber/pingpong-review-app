@@ -2,7 +2,7 @@
 
 The two response strings below are SYNTHETIC TEST DATA written for this
 test. They are not model output and not coaching. The first imitates the
-FORM of the unsupported-serve failure seen when a private test clip was audited
+FORM of the unsupported-serve failure seen in the private p3 audit
 (a serve and toss stated at a specific early time with no visible basis,
 untagged lines, coaching with no time range). The private response itself
 is not in this repo.
@@ -69,3 +69,17 @@ def test_v2_has_required_instructions_and_no_leading_terms():
             assert term not in text.lower(), (name, term)
         for ref in ("previous", "earlier answer", "before,", "again"):
             assert ref not in text.lower(), (name, ref)
+
+
+def test_timestamp_line_starting_with_4_dot_is_not_a_coaching_header():
+    # Regression (synthetic): a moment line such as "4.2-5.5s [INFERRED]: ..."
+    # was parsed as the "4." coaching section header and flagged. The checker is
+    # a format guard only; it says nothing about whether any claim is true.
+    text = (
+        "1) Clip boundaries\nStart: boundary unclear.\nEnd: boundary unclear.\n\n"
+        "2) Moment by moment\n"
+        "4.2-5.5s [INFERRED]: Synthetic test line, players stand still.\n\n"
+        "3) Point outcome\nNOT DETERMINABLE.\n\n"
+        "4) Coaching\nNear player: NO COACHING SUPPORTED.\nFar player: NO COACHING SUPPORTED.\n"
+    )
+    assert check_response(text) == []

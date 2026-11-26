@@ -5,7 +5,7 @@ v2 contract: a ball-dependent event tagged [SEEN], a start-of-clip serve
 with no boundary answer, coaching with no time range, and missing
 required sections. It cannot tell whether any claim is true. A response
 can pass every check here and still be wrong about the footage; only
-frame review (by hand against the frames) or a coach can say that.
+frame review (docs/ gemini-app-p3 audit style) or a coach can say that.
 """
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ def check_response(text: str) -> list[str]:
     in_coach = False
     for ln in text.splitlines():
         l = ln.lower()
-        if re.match(r"\s*(4\)|4\.|coaching)", l) or l.strip().startswith("coaching"):
+        if re.match(r"\s*(4\)|4\.(?!\d)|coaching)", l) or l.strip().startswith("coaching"):
             in_coach = True
             rest = ln.split(":", 1)[1] if ":" in ln else ""
             if rest.strip() and "no coaching supported" not in rest.lower() and not _TIME.search(rest):
