@@ -1,0 +1,174 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pingpong point review (local)</title>
+<style>
+*{box-sizing:border-box}body{font:15px/1.4 system-ui,sans-serif;margin:0;background:#f4f5f7;color:#16191d}
+header{background:#14213d;color:#fff;padding:10px 16px}header h1{font-size:17px;margin:0}header small{opacity:.8}
+main>div{min-width:0}main{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px;padding:14px;max-width:1300px;margin:auto}
+@media(max-width:800px){main{grid-template-columns:1fr}}
+section{min-width:0;overflow-wrap:anywhere;background:#fff;border:1px solid #d9dde3;border-radius:8px;padding:12px}
+h2{font-size:15px;margin:0 0 8px}video{width:100%;background:#000;border-radius:6px;max-height:50vh}
+button{font:inherit;padding:5px 10px;border:1px solid #9aa3af;background:#fff;border-radius:6px;cursor:pointer}
+button.pri{background:#1d4ed8;color:#fff;border-color:#1d4ed8}button:disabled{opacity:.45;cursor:not-allowed}
+input[type=number]{width:90px;font:inherit;padding:4px}textarea{width:100%;font:13px/1.4 monospace;min-height:90px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.badge{font-size:12px;font-weight:600;padding:1px 8px;border-radius:10px;color:#fff}
+.draft{background:#6b7280}.awaiting{background:#b45309}.failed{background:#b91c1c}.completed{background:#15803d}
+.pt{display:flex;justify-content:space-between;gap:8px;padding:6px 8px;border:1px solid #d9dde3;border-radius:6px;margin:4px 0;cursor:pointer}
+.pt.sel{border-color:#1d4ed8;background:#eef3ff}.msg{padding:6px 8px;border-radius:6px;margin:6px 0}
+.err{background:#fde8e8;color:#8a1111}.warn{background:#fff4d6;color:#6a4b00}.info{background:#e8f0fe;color:#17407f}
+.tag{font-size:12px;background:#fff4d6;border:1px solid #e0b84c;padding:3px 6px;border-radius:4px;display:inline-block}
+a.ts{color:#1d4ed8;text-decoration:underline;cursor:pointer;font-weight:600}pre{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;font:13px/1.45 system-ui;margin:0}
+.muted{color:#5b6572;font-size:13px}
+</style></head><body>
+<header><h1>Pingpong point review <small>local only. No upload, no backend, no model calls from this page.</small></h1></header>
+<main>
+<div>
+ <section><h2>1. Choose a video from this device</h2>
+  <input type="file" id="file" accept="video/*"><div id="fileinfo" class="muted">No file selected.</div>
+  <div id="saved" class="muted"></div></section>
+ <section style="margin-top:14px"><h2>2. Mark a complete point (serve to decided)</h2>
+  <video id="v" controls playsinline></video>
+  <div class="row"><button id="setS">Set start = now</button><label>start <input type="number" id="s" step="0.1" min="0"></label>
+   <button id="setE">Set end = now</button><label>end <input type="number" id="e" step="0.1" min="0"></label>
+   <button class="pri" id="add">Add point</button></div>
+  <div id="markmsg"></div>
+  <div class="muted">Keys (when not typing): s start, e end, a add point, space play/pause, left/right 1s (shift 0.1s). Keep the scoreboard update for THIS point outside the clip: scoreboards flip after the previous point.</div></section>
+</div>
+<div>
+ <section><h2>3. Which player are you?</h2>
+  <label><input type="radio" name="pl" value="near"> near camera</label>
+  <label><input type="radio" name="pl" value="far"> far from camera</label>
+  <div class="muted">Your own selection. Nothing verifies who is who. It only matters for the SIDE prompt, and switching sides hides side-specific responses written for the other side.</div></section>
+ <section style="margin-top:14px"><h2>Points</h2><div id="list"></div>
+  <div class="row"><button id="export" disabled>Save session file (JSON)</button><button id="impbtn" disabled>Load session file</button><span class="muted">Session file has your points, statuses and pasted reviews. Unsent text you have not imported yet is browser-only autosave and is not in the file.</span><input type="file" id="impfile" accept=".json,application/json" style="display:none"></div><div class="row"><button id="undobtn" disabled>Undo last delete/reset/bounds change</button></div><div id="sessmsg"></div></section>
+ <section style="margin-top:14px" id="detail"><h2>Point review</h2><div class="muted">Select a point.</div></section>
+</div></main>
+<script src="core.js"></script><script src="prompt.js"></script>
+<script>
+const C=PPCore,$=id=>document.getElementById(id),KEY="pp-review-v1:";
+let S=null,sel=null,url=null,meta=null,undo=[];
+function snap(){undo.push(JSON.stringify(S));if(undo.length>10)undo.shift();}
+function guarded(id,action,doit){const l=C.lossOf(S,id,action);if(l&&!confirm(l+" Continue? (You can Undo afterwards.)"))return false;snap();doit();return true}
+const fmt=t=>{const m=Math.floor(t/60);return m+":"+(t%60).toFixed(1).padStart(4,"0")};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function save(){if(S){localStorage.setItem(KEY+C.fingerprint({...S.video}),JSON.stringify(S));}}
+function msg(el,t,cls){$(el).innerHTML=t?`<div class="msg ${cls}">${esc(t)}</div>`:""}
+function listSaved(){
+ const out=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(KEY)){const r=C.load(localStorage.getItem(k));if(r.session)out.push(r.session);}}
+ $("saved").innerHTML=out.length&&!S?"Saved sessions (reselect the same file to reopen): "+out.map(s=>`${esc(s.video.name)} (${s.points.length} points)`).join("; "):"";
+}
+$("file").onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);S=null;sel=null;undo=[];render();
+ $("v").src=url;$("fileinfo").textContent="Loading "+f.name+" ...";
+ await new Promise(r=>{$("v").onloadedmetadata=r;$("v").onerror=r});
+ const d=$("v").duration;
+ if(!isFinite(d)){$("fileinfo").innerHTML='<div class="msg err">This browser could not read that video (unsupported codec?). No session was created.</div>';return;}
+ meta={name:f.name,size:f.size,lastModified:f.lastModified,duration:d};
+ const raw=localStorage.getItem(KEY+C.fingerprint(meta));const r=C.load(raw);
+ S=r.session||C.newSession(meta);
+ $("fileinfo").innerHTML=esc(f.name)+" | "+(f.size/1e6).toFixed(1)+" MB | "+fmt(d)+(r.session?` | <b>restored ${S.points.length} saved points</b> (matched by name, size, modified time, duration)`:" | new session")+(r.warning?`<div class="msg warn">${esc(r.warning)}</div>`:"");
+ render();
+};
+$("setS").onclick=()=>{$("s").value=$("v").currentTime.toFixed(2)};
+$("setE").onclick=()=>{$("e").value=$("v").currentTime.toFixed(2)};
+$("add").onclick=()=>{
+ if(!S)return msg("markmsg","Choose a video first.","err");
+ try{const w=C.validateBounds(S.points,parseFloat($("s").value),parseFloat($("e").value),S.video.duration);
+  const p=C.addPoint(S,parseFloat($("s").value),parseFloat($("e").value));sel=p.id;save();render();
+  msg("markmsg","Added point "+p.n+(w.warn?" ("+w.warn+")":""),w.warn?"warn":"info");}catch(x){msg("markmsg",x.message,"err")}
+};
+document.querySelectorAll("input[name=pl]").forEach(r=>r.onchange=()=>{if(!S){r.checked=false;return}C.setPlayer(S,r.value);save();render()});
+$("export").onclick=()=>{
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([C.exportSession(S)],{type:"application/json"}));
+ a.download=S.video.name.replace(/\.[^.]+$/,"")+".pp-session.json";a.click();msg("sessmsg","Saved a session file with "+S.points.length+" points. Contains statuses and pasted responses, no video.","info");
+};
+$("undobtn").onclick=()=>{if(!undo.length)return;S=JSON.parse(undo.pop());if(sel&&!S.points.find(x=>x.id===sel))sel=null;save();render();msg("sessmsg","Undid the last change.","info")};
+$("impbtn").onclick=()=>$("impfile").click();
+$("impfile").onchange=async e=>{
+ const f=e.target.files[0];e.target.value="";if(!f||!S)return;
+ try{const ns=C.importSession(await f.text(),meta);
+  const hasDr=Object.keys(S.drafts||{}).length>0;if(S.points.length&&!confirm("Replace the "+S.points.length+" current points with "+ns.points.length+" points from the file?"+(hasDr?" Unsent response/failure text typed in this browser is NOT in the file and will be replaced (lost unless you press Undo right after).":"")))return msg("sessmsg","Import cancelled; nothing changed.","info");
+  snap();S=ns;sel=null;save();render();msg("sessmsg","Loaded "+ns.points.length+" points from the session file (file name, size and duration matched).","info");
+ }catch(x){msg("sessmsg",x.message,"err")}
+};
+document.addEventListener("keydown",e=>{
+ if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
+ const v=$("v"),k=e.key,tg=e.target.tagName;
+ if((tg==="BUTTON"||tg==="A"||tg==="SUMMARY")&&(k===" "||k==="Enter"))return;
+ if(tg==="VIDEO"&&(k===" "||k==="ArrowLeft"||k==="ArrowRight"))return;
+ if(k==="s")$("setS").click();else if(k==="e")$("setE").click();else if(k==="a")$("add").click();
+ else if(k==="ArrowLeft"){v.currentTime=Math.max(0,v.currentTime-(e.shiftKey?0.1:1));e.preventDefault()}
+ else if(k==="ArrowRight"){v.currentTime=Math.min(v.duration||0,v.currentTime+(e.shiftKey?0.1:1));e.preventDefault()}
+ else if(k===" "){v.paused?v.play():v.pause();e.preventDefault()}
+});
+function playPoint(p,from){const v=$("v");v.currentTime=from??p.start;v.play();v.ontimeupdate=()=>{if(v.currentTime>=p.end){v.pause();v.ontimeupdate=null}}}
+function render(){
+ listSaved();
+ document.querySelectorAll("input[name=pl]").forEach(r=>r.checked=!!S&&S.player===r.value);
+ $("undobtn").disabled=!undo.length;$("export").disabled=!S||!S.points.length;$("impbtn").disabled=!S;
+ $("list").innerHTML=!S?'<div class="muted">No video loaded.</div>':!S.points.length?'<div class="muted">No points yet.</div>':"";
+ if(S)S.points.forEach(p=>{const d=document.createElement("div");d.className="pt"+(p.id===sel?" sel":"");d.dataset.id=p.id;
+  d.innerHTML=`<span>Point ${p.n}: ${fmt(p.start)} to ${fmt(p.end)}</span><span class="badge ${p.status}">${p.status.toUpperCase()}</span>`;
+  d.onclick=()=>{sel=p.id;render();playPoint(p)};$("list").appendChild(d)});
+ renderDetail();
+}
+function renderDetail(){
+ const el=$("detail");const p=S&&S.points.find(x=>x.id===sel);
+ if(!p){el.innerHTML='<h2>Point review</h2><div class="muted">Select a point.</div>';return}
+ const rv=C.reviewFor(S,p);
+ let h=`<h2>Point ${p.n} <span class="badge ${p.status}" id="dstatus">${p.status.toUpperCase()}</span></h2>
+ <div class="row"><button id="pp">Play point</button><label>start <input type="number" id="es" step="0.1" value="${p.start}"></label>
+ <label>end <input type="number" id="ee" step="0.1" value="${p.end}"></label><button id="eb">Save bounds</button><button id="del">Delete</button></div><div id="dmsg"></div>`;
+ if(p.status==="draft"){const side=S.player;h+=`<p class="muted">Not analyzed. This app does not call a model. Export the clip, paste ONE prompt into a chat with the clip, then record which prompt you used.</p>
+  <div class="row"><button id="cc">Copy ffmpeg cut command</button><button id="rec">Export clip file (records in real time)</button></div>
+  <div class="row"><button id="cpn">Copy neutral prompt</button><button class="pri" id="sentn">I sent the NEUTRAL prompt</button></div>
+  <div class="muted">Neutral: names no player. The response is clip-level, never player-specific advice.</div>
+  <div class="row"><button id="cps" ${side?"":"disabled"}>Copy prompt for ${side||"selected"} side</button><button class="pri" id="sents" ${side?"":"disabled"}>I sent the ${side||"selected"}-SIDE prompt</button></div>
+  <div class="muted">Side: the prompt explicitly asks for coaching of the ${side||"near/far"} player. ${side?"":"Select a player first. "}Which person that is stays unverified.</div>`;}
+ if(p.status==="awaiting")h+=`<div class="msg warn"><b>PENDING.</b> Waiting for you to paste a response. No review exists yet. Prompt used: ${p.promptMode==="side"?"SIDE ("+esc(p.analysisPlayer)+")":"NEUTRAL"}. The response will be bound to that prompt.</div>
+  <textarea id="resp" placeholder="Paste the model's full response here">${esc(C.getDraft(S,p.id,"resp"))}</textarea><div class="row"><button class="pri" id="imp">Import pasted response</button></div>
+  <div class="row"><input id="ftxt" value="${esc(C.getDraft(S,p.id,"fail"))}" style="flex:1;font:inherit;padding:4px" placeholder="What did the provider show? (e.g. generic error, stalled)"><button id="fail">Record failure</button></div>`;
+ if(p.status==="failed")h+=`<div class="msg err" id="failbox"><b>FAILED.</b> ${esc(p.error)}<br>No review exists for this point. Nothing here comes from another point or an earlier run.</div><div class="row"><button id="rst">Reset to draft</button></div>`;
+ if(p.status==="completed"){
+  if(rv.kind==="abstain")h+=`<div class="msg warn" id="abstain"><b>NO ADVICE SHOWN.</b> ${esc(rv.reason)}</div>`;
+  else{h+=`<div class="tag" id="srctag">${esc(rv.source)}</div><div class="msg info" id="scope">${esc(rv.note)}</div><p class="muted">Model output, not coach truth, no claims verified. Timestamps are assumed relative to the clip start; click to seek.</p><pre id="resptxt">${linkify(rv.text,p)}</pre>`;}
+  h+=`<div class="row"><button id="rst">Discard response and reset</button></div>`;
+ }
+ el.innerHTML=h;
+ const rt=$("resp");if(rt)rt.oninput=()=>{C.setDraft(S,p.id,"resp",rt.value);save()};
+ const ft=$("ftxt");if(ft)ft.oninput=()=>{C.setDraft(S,p.id,"fail",ft.value);save()};
+ const on=(id,f)=>{const b=$(id);if(b)b.onclick=()=>{try{f();save();render()}catch(x){msg("dmsg",x.message,"err")}}};
+ on("pp",()=>{playPoint(p)});$("pp").onclick=()=>playPoint(p);
+ $("del").onclick=()=>{try{if(guarded(p.id,"delete",()=>{C.deletePoint(S,p.id);sel=null})){save();render();msg("sessmsg","Point deleted. Undo is available.","info")}}catch(x){msg("dmsg",x.message,"err")}};
+ const eb=$("eb");eb.onclick=()=>{try{const ns=parseFloat($("es").value),ne=parseFloat($("ee").value);const chg=Math.abs(ns-p.start)>0.01||Math.abs(ne-p.end)>0.01;if(chg&&!guarded(p.id,"edit",()=>{}))return;const r=C.editBounds(S,p.id,ns,ne);save();render();if(r.discarded)msg("dmsg","Bounds changed: the earlier state and response were discarded because they no longer match this clip.","warn")}catch(x){msg("dmsg",x.message,"err")}};
+ on("sentn",()=>C.markSent(S,p.id,"neutral",PP_PROMPT));on("sents",()=>C.markSent(S,p.id,"side",PP_PROMPT));
+ on("imp",()=>C.importResponse(S,p.id,$("resp").value));
+ on("fail",()=>C.markFailed(S,p.id,$("ftxt").value));
+ const rs=$("rst");if(rs)rs.onclick=()=>{try{if(guarded(p.id,"reset",()=>C.resetPoint(S,p.id))){save();render();msg("sessmsg","Point reset. Undo is available.","info")}}catch(x){msg("dmsg",x.message,"err")}};
+ const cp=(id,t)=>{const b=$(id);if(b)b.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>msg("dmsg","Copied.","info"),()=>msg("dmsg","Clipboard blocked; select text manually.","warn"))}};
+ const rb=$("rec");if(rb)rb.onclick=()=>exportClip(p);
+ cp("cpn",PP_PROMPT);if(S.player)cp("cps",C.buildPrompt(PP_PROMPT,"side",S.player));cp("cc",C.ffmpegCut(S.video,p));
+ el.querySelectorAll("a.ts").forEach(a=>a.onclick=()=>{playPoint(p,parseFloat(a.dataset.t))});
+}
+window.lastClip=null;
+async function exportClip(p){
+ const v=$("v");if(!v.captureStream||!window.MediaRecorder)return msg("dmsg","This browser cannot record clips; use the ffmpeg command.","err");
+ msg("dmsg","Recording "+(p.end-p.start).toFixed(1)+"s of playback ... keep this tab open.","info");
+ v.muted=true;v.currentTime=p.start;await new Promise(r=>v.onseeked=r);
+ const rec=new MediaRecorder(new MediaStream(v.captureStream().getVideoTracks()),{mimeType:MediaRecorder.isTypeSupported("video/webm;codecs=vp9")?"video/webm;codecs=vp9":"video/webm"});
+ const ch=[];rec.ondataavailable=e=>e.data.size&&ch.push(e.data);
+ const done=new Promise(r=>rec.onstop=r);rec.start();await v.play();
+ await new Promise(r=>{v.ontimeupdate=()=>{if(v.currentTime>=p.end){v.pause();v.ontimeupdate=null;r()}}});
+ rec.stop();await done;const b=new Blob(ch,{type:"video/webm"});window.lastClip={size:b.size,point:p.n,start:p.start,end:p.end};
+ if(!b.size)return msg("dmsg","Recording produced no data.","err");
+ const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="point-"+p.n+".webm";a.click();
+ msg("dmsg","Exported point-"+p.n+".webm ("+(b.size/1e6).toFixed(2)+" MB). Video only (no audio), a real-time re-encode of playback, quality not guaranteed.","info");
+}
+function linkify(text,p){
+ let out="",i=0;for(const t of C.parseTimestamps(text)){out+=esc(text.slice(i,t.index));const lab=esc(text.substr(t.index,t.length));const s=C.seekTarget(p,t.seconds);
+  out+=s.ok?`<a class="ts" data-t="${s.abs}" title="seek to ${fmt(s.abs)} in the video">${lab}</a>`:`<span title="beyond this clip's length" style="color:#8a1111">${lab}</span>`;i=t.index+t.length}
+ return out+esc(text.slice(i));
+}
+render();
+</script></body></html>
