@@ -219,3 +219,13 @@ test("practice backups round-trip, legacy sessions still load and invalid marks 
     assert.throws(() => C.importSession(JSON.stringify(o), meta), /practice card/);
   }
 });
+
+test("portable practice demo imports with its paired video and reproduces the saved card", () => {
+  const fs = require("node:fs");
+  const base = require("node:path").join(__dirname, "../examples/practice-card/practice-demo");
+  const meta = {name: "practice-demo.mp4", size: fs.statSync(base + ".mp4").size, lastModified: 999, duration: 8};
+  const reopened = C.importSession(fs.readFileSync(base + ".pp-session.json", "utf8"), meta);
+  assert.equal(C.practiceCard(reopened), fs.readFileSync(base + ".practice.txt", "utf8"));
+  assert.equal(reopened.points.length, 4);
+  assert.match(C.practiceSummary(reopened), /^1\/2 met \(50%\)/);
+});

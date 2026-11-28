@@ -51,7 +51,7 @@ PYTHONPATH=. python3 -m ppperf.coach --games 'AABBAABBAABAAABAA,A;BBBBBBBBBBB,B'
 ```
 python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
 PYTHONPATH=. python3 -m pytest tests -q     # expected: 80 passed, 16 skipped
-node --test jstests/core.test.js            # Node 22+; expected: 21 pass
+node --test jstests/core.test.js            # Node 22+; expected: 22 pass
 sh scripts/make_synthetic_videos.sh /tmp/pp-syn   # needs ffmpeg
 node scripts/e2e_app.js /tmp/pp-syn/main.mp4 /tmp/pp-syn/other.mp4 /tmp/pp-out   # needs Google Chrome; ~2 min; expected: 75 PASS, ALL PASSED
 ```
@@ -60,7 +60,7 @@ The 16 skips need withheld fixtures (PingPod replay page, rating-site data, scor
 Integration notes and their verification status are in `docs/`.
 
 ## Local review app (app/index.html)
-Open in Chrome. Use the practice card to score one observable cue across marked points and download a timestamped tally for the next session.
+Open in Chrome. Use the practice card to score one observable cue across marked points and download a timestamped tally for the next session. [Try the saved practice card](examples/practice-card/) with its eight-second synthetic clip.
 No backend, no model calls. Choose video, mark points, pick near/far (user claim), record status by hand
 (draft/awaiting/failed/completed), paste a response (labelled USER-PASTED, UNVERIFIED). Tests: `node --test jstests/core.test.js`,
 `node scripts/e2e_app.js VIDEO OTHER_VIDEO OUTDIR` (real headless Chrome). Limits: docs/app-limits.md. User guide: app/README.txt.
