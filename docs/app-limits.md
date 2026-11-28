@@ -10,7 +10,7 @@
 
 - A review is an AI model's reading of a few still frames. The checks on a reply look at its form only: the shape, time ranges inside the clip, rubric ids, no measurements, no health advice. They cannot tell whether the model saw what it says. Every review is labelled unverified.
 - The model never receives video. Frames are about 0.1 to 0.5 s apart, so most motion is missing and the moment of contact is usually not in any frame. The ball is a few pixels wide and rarely visible. A note about contact point, backswing, elbow, follow-through or body drive from such frames is flagged.
-- More frames a second means smaller frames, because a review is limited to a few images (the host's limit for Claude, 16 for own-key providers) and each image is about 1.2 megapixels. On a wide venue camera a player is small to begin with.
+- More frames a second means smaller frames, because a review sends at most 8 images (fewer if the host allows fewer) of about 1.2 megapixels each, and at most 48 frames. On a wide venue camera a player is small to begin with.
 - Near and far are the model's reading of the picture. Nothing checks that it took the right person as "near".
 - A reply that does not parse, or breaks a check, is recorded as a failure. There is no automatic retry.
 - "Review again" asks for a fresh answer. Two runs on the same clip can differ; nothing measures how much.
@@ -27,7 +27,8 @@
 
 - A suggestion marks a stretch where pixels changed. It does not know what a point is. Measured earlier (`docs/video-first-mvp.md`): motion separates activity from idle well, and does not separate a rally from walking or picking up the ball.
 - The thresholds are starting values, tested on generated video only. Camera shake, a second table in frame, or people walking past will produce candidates.
-- The scan plays the video at up to 16x. A phone that cannot decode that fast samples less often and may miss short points.
+- The scan plays the video at up to 16x. A phone that cannot decode that fast samples less often and may miss short points. Keep the page in front while it runs: a browser slows timers in a background tab.
+- If a device takes more than 20 s to jump to a frame, the review fails with that reason. It does not send a stale frame under a new time stamp.
 
 ## Keys, storage, privacy
 

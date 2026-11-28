@@ -85,6 +85,8 @@ test("unknown boundary words fall back to uncertain, and extra observations are 
   assert.equal(r.observations.filter(o => o.player === "far").length, 1);
   assert.equal(r.dropped, 2);
   assert.ok(R.reviewFlags(r, { spacing: 0.1 }).some(f => /2 extra observations were dropped/.test(f)));
+  assert.equal(R.validateReview(r, { duration: 6 }).dropped, 2, "the count survives a save and load");
+  assert.deepEqual(R.validateReview(r, { duration: 6 }), r);
 });
 
 // ---------------- form flags ----------------

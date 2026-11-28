@@ -121,7 +121,8 @@
       text: oc.determinable ? textOk(oc.text, "The outcome", 500) : (typeof oc.text === "string" && oc.text.trim() ? textOk(oc.text, "The outcome", 500) : "") };
     const oIn = raw.observations;
     if (!Array.isArray(oIn)) throw new Error("The review has no observations list (an empty list is fine).");
-    const seenCount = { near: 0, far: 0 }; let dropped = 0; const observations = [];
+    // `dropped` survives a save and load: a stored review carries the count from when it was first read.
+    const seenCount = { near: 0, far: 0 }; let dropped = Number.isInteger(raw.dropped) && raw.dropped > 0 && raw.dropped <= 50 ? raw.dropped : 0; const observations = [];
     oIn.forEach((o, i) => {
       const w = "Observation " + (i + 1);
       if (!o || typeof o !== "object") throw new Error(w + " is malformed.");

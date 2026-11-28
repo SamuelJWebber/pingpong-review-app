@@ -7,6 +7,8 @@
   const TILE_CHOICES = [1, 2, 4, 6, 9];
   const SHEET_AREA = 1.2e6;   // pixels per sheet; hosted Claude downsizes to about this anyway
   const END_GUARD = 0.04;     // do not seek to the exact last instant of a clip
+  const IMAGE_CAP = 8;        // most images per review, whatever the connection allows
+  const SEEK_WAIT = 20000;    // ms before a seek that is still running is given up on
 
   const stamp = t => { const c = Math.round(Math.max(0, t) * 100); return Math.floor(c / 6000) + ":" + ((c % 6000) / 100).toFixed(2).padStart(5, "0"); };
 
@@ -44,7 +46,7 @@
   // How many frames to take for a clip given the image budget, then the layout.
   // Returns { times, layout }. `detail` is frames per second asked for.
   function plan(start, end, o) {
-    const maxImages = Math.max(1, Math.min(o.maxImages || 8, o.imageCap || 8));
+    const maxImages = Math.max(1, Math.min(o.maxImages || IMAGE_CAP, o.imageCap || IMAGE_CAP));
     const times = sampleTimes(start, end, { fps: o.detail || 4, maxFrames: Math.min(maxImages * 9, o.maxFrames || 48) });
     const layout = sheetLayout(times.frames, maxImages, o.aspect, o.srcW);
     return { times, layout };
@@ -65,7 +67,15 @@
       };
       const onSeeked = () => finish();
       const onError = () => finish(new Error("The video could not be read at " + t.toFixed(2) + " s."));
-      const timer = setTimeout(() => finish(), 4000);   // some browsers send no "seeked" for a seek to the current frame
+      // Some browsers send no "seeked" for a seek to the frame already shown, so do not wait
+      // for the event alone. But never draw while the seek is still running: that would stamp
+      // an old picture with a new time. A slow device gets up to SEEK_WAIT, then a clear error.
+      const began = Date.now();
+      let timer = setTimeout(function check() {
+        if (!video.seeking) return finish();
+        if (Date.now() - began > SEEK_WAIT) return finish(new Error("The video is taking too long to jump to " + t.toFixed(2) + " s on this device."));
+        timer = setTimeout(check, 500);
+      }, 1500);
       video.addEventListener("seeked", onSeeked); video.addEventListener("error", onError);
       try { video.currentTime = t; } catch (e) { finish(e); }
     });
@@ -111,6 +121,6 @@
     return new Promise((res, rej) => { const fr = new root.FileReader(); fr.onload = () => res(String(fr.result).split(",", 2)[1] || ""); fr.onerror = () => rej(new Error("Could not read a frame sheet.")); fr.readAsDataURL(blob); });
   }
 
-  const api = { TILE_CHOICES, SHEET_AREA, stamp, sampleTimes, sheetLayout, plan, seekTo, capture, toBase64 };
+  const api = { TILE_CHOICES, SHEET_AREA, IMAGE_CAP, stamp, sampleTimes, sheetLayout, plan, seekTo, capture, toBase64 };
   if (typeof module !== "undefined") module.exports = api; else root.PPFrames = api;
 })(this);

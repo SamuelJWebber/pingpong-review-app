@@ -219,13 +219,13 @@
   function activeModel() {
     if (env.host) {
       if (!env.builtin || !env.builtin.images) return null;
-      return { id: "builtin", label: "Claude (built into this page)", maxImages: env.builtin.images.maxCount || 4, bill: "It uses your own Claude account and counts against its usage.",
+      return { id: "builtin", label: "Claude (built into this page)", maxImages: Math.min(env.builtin.images.maxCount || 4, F.IMAGE_CAP), bill: "It uses your own Claude account and counts against its usage.",
         call: (prompt, blobs, o) => P.callBuiltin(env.builtin.sample, prompt, blobs, o) };
     }
     const k = P.kind(settings.provider); if (!k) return null;
     const cfg = settings.cfg[k.id];
     try { P.buildRequest(k.id, cfg, "", []); } catch (e) { return { id: k.id, label: k.name, error: e.message }; }
-    return { id: k.id, label: k.name, maxImages: P.HTTP_IMAGE_CAP, bill: "The call uses your own key and is billed to it.",
+    return { id: k.id, label: k.name, maxImages: Math.min(P.HTTP_IMAGE_CAP, F.IMAGE_CAP), bill: "The call uses your own key and is billed to it.",
       call: async (prompt, blobs, o) => P.call(k.id, cfg, prompt, await Promise.all(blobs.map(F.toBase64)), o) };
   }
   function modelHint() {
