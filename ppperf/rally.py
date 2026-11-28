@@ -130,41 +130,88 @@ def pair_points(
     return events
 
 
-def stream_gray_frames(video: Path, fps: int = 10, width: int = 960):
-    """Yield downscaled grayscale frames via ffmpeg (one at a time; a full
-    clip of float32 frames OOMs, so analysis must stream)."""
+def scaled_size(src_w: int, src_h: int, width: int = 960) -> tuple[int, int]:
+    """Output (width, height) that keeps the source aspect ratio.
+
+    Height is rounded to an even number. Before 2026-11-28 the height was
+    derived as if every source were 1920 wide, which squashed 720p input and
+    made analyze() crash on anything that was not 1080 high.
+    """
+    if src_w <= 0 or src_h <= 0:
+        raise ValueError("source has no video size")
+    height = max(2, int(round(src_h * width / src_w / 2)) * 2)
+    return width, height
+
+
+def probe_display_size(video: Path) -> tuple[int, int]:
+    """(width, height) as displayed: rotation metadata (phone clips) applied."""
     probe = subprocess.run(
         ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
-         "stream=height", "-of", "csv=p=0", str(video)],
+         "stream=width,height:stream_tags=rotate:stream_side_data=rotation",
+         "-of", "json", str(video)],
         capture_output=True, text=True, check=True)
-    src_h = int(probe.stdout.strip())
-    height = round(src_h * width / 1920) if src_h != 1080 else 540
+    streams = json.loads(probe.stdout).get("streams") or []
+    if not streams:
+        raise ValueError(f"no video stream in {video}")
+    st = streams[0]
+    w, h = int(st["width"]), int(st["height"])
+    rot = 0
+    for sd in st.get("side_data_list") or []:
+        rot = sd.get("rotation", rot)
+    rot = (st.get("tags") or {}).get("rotate", rot)
+    try:
+        rot = int(float(rot))
+    except (TypeError, ValueError):
+        rot = 0
+    if abs(rot) % 180 == 90:
+        w, h = h, w
+    return w, h
+
+
+def stream_gray_frames(video: Path, fps: int = 10, width: int = 960):
+    """Yield downscaled grayscale frames via ffmpeg (one at a time; a full
+    clip of float32 frames OOMs, so analysis must stream). Works for any
+    source size or orientation; frames keep the source aspect ratio."""
+    width, height = scaled_size(*probe_display_size(video), width)
     proc = subprocess.Popen(
         ["ffmpeg", "-loglevel", "error", "-i", str(video), "-vf", f"fps={fps},scale={width}:{height}",
          "-f", "rawvideo", "-pix_fmt", "gray", "-"],
         stdout=subprocess.PIPE)
     n = width * height
-    while True:
-        buf = proc.stdout.read(n)
-        if len(buf) < n:
-            break
-        yield np.frombuffer(buf, dtype=np.uint8).reshape(height, width).astype(np.float32)
-    proc.wait()
+    try:
+        while True:
+            buf = proc.stdout.read(n)
+            if len(buf) < n:
+                break
+            yield np.frombuffer(buf, dtype=np.uint8).reshape(height, width).astype(np.float32)
+    finally:
+        proc.stdout.close()
+        proc.wait()
+
+
+# The only score zone analyze() watches. Points won by the other side are
+# NOT detected, so nothing downstream may count "points lost by the left
+# player" as if the timeline were complete.
+SIDES_MONITORED = ("right",)
 
 
 def analyze(video: Path, fps: int = 10, width: int = 960) -> dict:
-    height = 540 if width == 960 else round(1080 * width / 1920)
-    # scoreboard mask + right-score digit zone, scaled from the 1080p
-    # calibration (272,0,105,85)
-    sb = np.zeros((height, width), bool)
-    sb[0 : int(height * 0.12), int(width * 0.01) : int(width * 0.26)] = True
-    sx, sy = width / 1920, height / 1080
-    y1, x1, x2 = round(85 * sy), round(272 * sx), round(377 * sx)
     motion: list[float] = []
     cell_diffs: list[float] = []
     prev = None
+    sb = None
+    y1 = x1 = x2 = 0
     n_frames = 0
     for frame in stream_gray_frames(video, fps, width):
+        if sb is None:
+            # scoreboard mask + right-score digit zone, scaled from the 1080p
+            # calibration (272,0,105,85) to the ACTUAL frame size. The zone
+            # only means something on the camera it was calibrated on.
+            h, w = frame.shape
+            sb = np.zeros((h, w), bool)
+            sb[0 : int(h * 0.12), int(w * 0.01) : int(w * 0.26)] = True
+            sx, sy = w / 1920, h / 1080
+            y1, x1, x2 = max(1, round(85 * sy)), round(272 * sx), max(round(272 * sx) + 1, round(377 * sx))
         if prev is not None:
             d = np.abs(frame - prev)
             d[sb] = 0.0
@@ -175,12 +222,13 @@ def analyze(video: Path, fps: int = 10, width: int = 960) -> dict:
     motion_a = np.array(motion)
     raw_changes = [t for t, v in zip(((i + 1) / fps for i in range(len(cell_diffs))), cell_diffs) if v > 8.0]
     changes = collapse_changes(raw_changes)
-    bursts = find_motion_bursts(motion_a, fps)
+    bursts = find_motion_bursts(motion_a, fps) if len(motion_a) else []
     events = pair_points(changes, bursts, side="right", motion=motion_a, fps=fps)
     return {
         "duration_s": round(n_frames / fps, 1),
         "motion_bursts": [asdict(b) for b in bursts],
         "score_changes_right": changes,
+        "sides_monitored": list(SIDES_MONITORED),
         "point_events": [asdict(e) for e in events],
     }
 
