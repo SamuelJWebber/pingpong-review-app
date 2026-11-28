@@ -155,9 +155,16 @@ cannot validate this pipeline.
 3. `ppperf.rally` + `ppperf.scoretm` produce the point timeline:
    scoreboard flips mark points with winner side, motion proposes
    UNVERIFIED candidate windows. (works on the sample clip, one camera,
-   one score flip; window validation still open)
+   one score flip; window validation still open. Noted 2026-11-28:
+   `rally.analyze` watches the RIGHT score zone only, so points won by
+   the left side are never detected, and it does not call `scoretm`, so
+   a flip is any pixel change in that zone, not a checked +1.)
 4. Video is cut into per-point clips around each point event. (demo:
-   point-clip-18to13.mp4, cut 13.9-18.4s, matches ground truth)
+   point-clip-18to13.mp4, cut 13.9-18.4s. Corrected 2026-11-28: this line
+   used to say the cut "matches ground truth". It does not. Per the
+   corrections above, that window shows walking/ready, and the exchange
+   the 12 -> 13 flip scored is at ~6.9-8.9s. No validated point clip
+   exists for the sample.)
 5. `ppperf.diagnose` turns each point event into a diagnosis:
    observable facts, labeled hypotheses (never detections), a drill
    recommendation, and confidence/abstention; recurring patterns roll up
