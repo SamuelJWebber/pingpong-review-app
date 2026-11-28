@@ -155,3 +155,67 @@ test("changed bounds and reset clear stale unsent drafts", () => {
   C.markSent(s, a.id, "neutral", B); C.setDraft(s, a.id, "resp", "old2");
   C.resetPoint(s, a.id); assert.equal(C.getDraft(s, a.id, "resp"), "");
 });
+
+test("practice scores count only observed opportunities and keep the clip references", () => {
+  const s = mk();
+  const points = [0, 5, 10, 15, 20].map(t => C.addPoint(s, t, t + 2));
+  s.practice = C.newPracticeCard("  Return landed  ");
+  assert.match(C.practiceSummary(s), /^No scored opportunities/);
+  ["met", "missed", "unclear", "ineligible"].forEach((mark, i) => C.setPracticeMark(s, points[i].id, mark));
+  assert.equal(C.practiceSummary(s), "1/2 met (50%) · 1 unclear · 1 with no opportunity · 1 unmarked");
+  const card = C.practiceCard(s);
+  assert.match(card, /My cue: Return landed/);
+  assert.match(card, /Point 2  0:05\.00–0:07\.00  Missed cue/);
+  assert.match(card, /Point 4  0:15\.00–0:17\.00  No opportunity/);
+  assert.doesNotMatch(card, /USER-PASTED/);
+  C.setPracticeMark(s, points[1].id, "");
+  assert.match(C.practiceSummary(s), /^1\/1 met \(100%\)/);
+  C.setPracticeMark(s, points[0].id, "missed");
+  assert.match(C.practiceSummary(s), /^0\/1 met \(0%\)/);
+  assert.throws(() => C.setPracticeMark(s, "absent", "met"), /no such point/);
+  assert.throws(() => C.setPracticeMark(s, points[0].id, "other"), /Unknown/);
+  assert.throws(() => C.newPracticeCard("  "), /single line/);
+  assert.throws(() => C.newPracticeCard("a\nb"), /single line/);
+});
+
+test("practice scores survive review resets, and follow edits and deletions", () => {
+  const s = full();
+  const [a, b] = s.points;
+  s.practice = C.newPracticeCard("Return landed");
+  C.setPracticeMark(s, a.id, "met");
+  C.setPracticeMark(s, b.id, "missed");
+  assert.doesNotMatch(C.lossOf(s, a.id, "reset"), /practice score/);
+  C.resetPoint(s, a.id);
+  C.editBounds(s, a.id, a.start, a.end);
+  assert.equal(s.practice.marks[a.id], "met");
+  assert.match(C.lossOf(s, a.id, "edit"), /practice score/);
+  C.editBounds(s, a.id, a.start, a.end + 1);
+  assert.deepEqual(s.practice.marks, {[b.id]: "missed"});
+  assert.match(C.lossOf(s, b.id, "delete"), /practice score/);
+  C.deletePoint(s, b.id);
+  assert.deepEqual(s.practice.marks, {});
+});
+
+test("practice backups round-trip, legacy sessions still load and invalid marks are rejected", () => {
+  const s = full();
+  const legacy = C.exportSession(s);
+  assert.equal(JSON.parse(legacy).version, 1);
+  assert.equal(C.importSession(legacy, meta).practice, undefined);
+  s.practice = C.newPracticeCard("Return landed");
+  C.setPracticeMark(s, s.points[0].id, "met");
+  const raw = C.exportSession(s);
+  assert.equal(JSON.parse(raw).version, 2);
+  assert.deepEqual(C.importSession(raw, meta).practice, s.practice);
+  assert.deepEqual(C.load(JSON.stringify(s)).session.practice, s.practice);
+  for (const alter of [
+    o => {delete o.practice;},
+    o => {o.practice.cue = " ";},
+    o => {o.practice.marks = [];},
+    o => {o.practice.marks.pt1 = "anything";},
+    o => {o.practice.marks.pt99 = "missed";},
+    o => {o.practice.extra = "unrecognized";},
+  ]) {
+    const o = JSON.parse(raw); alter(o);
+    assert.throws(() => C.importSession(JSON.stringify(o), meta), /practice card/);
+  }
+});
