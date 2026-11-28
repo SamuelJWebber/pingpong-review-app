@@ -48,3 +48,20 @@ def test_why_winner_won_deciding_factor():
     assert w["winner"] == "A"
     assert any("serve points" in f for f in w["deciding_factors"])
     assert "score-level only" in w["framing"]
+
+
+def test_reads_carry_an_interval_and_say_when_they_are_weak():
+    from ppperf.coach import SUPPORTED, WEAK
+    # 26 serve points at 65% vs 25 receive points at 44%: the gap rule fires,
+    # but the two 95% intervals overlap, so the read is marked weak.
+    m = analyze_match([
+        (list("AABBAABBAABAAABAA"), "A"),
+        (list("AAAAAABBBBBBBBBBB"), "B"),
+        (list("AABAAAABABABBAABA"), "A"),
+    ])
+    bal = [i for i in advice_for(m, "A") if i["area"] == "balance"]
+    assert bal and bal[0]["strength"] == WEAK and "n=" in bal[0]["interval"]
+    # 0 of 12 on serve is far outside chance: supported.
+    m2 = analyze_match([(list("BBBBBBBBBBB"), "A"), (list("BBBBBBBBBBB"), "A")])
+    serve = [i for i in advice_for(m2, "A") if i["area"] == "serve"][0]
+    assert serve["strength"] == SUPPORTED
