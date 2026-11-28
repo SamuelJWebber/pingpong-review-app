@@ -35,6 +35,11 @@ class CoachLabel:
     ended_by: str  # free text: what ended the point
     advice_near: str  # the one thing the near player should work on
     point_class: str  # "quick" | "long" | ... assigned by the coach
+    # One primary cause from the fixed taxonomy in docs/validation-plan.md
+    # (CAUSE_TAXONOMY below). Optional so older label files still load, but
+    # two coaches can only be compared fairly on this field: free text from
+    # two people almost never matches word for word.
+    cause: str | None = None
 
 
 @dataclass
@@ -62,6 +67,19 @@ class AdviceVerdict:
     rating: str  # "right" | "defensible" | "wrong"
 
 
+# The fixed cause taxonomy from docs/validation-plan.md, ground truth step 2.
+CAUSE_TAXONOMY = (
+    "serve error",
+    "receive error",
+    "third-ball error",
+    "rally unforced error",
+    "forced by opponent placement",
+    "forced by opponent spin",
+    "outright winner",
+    "not determinable",
+)
+
+
 # --- ground truth with disagreement as a class ------------------------------
 
 
@@ -71,26 +89,51 @@ class PointTruth:
     point_class: str
     determinable: bool
     coach_agreement: bool  # False = its own reported class, never resolved
+    # What agreement was judged on: "cause" (the fixed taxonomy) when every
+    # label carries one, otherwise "free-text" (exact text after trimming and
+    # lower-casing, which two real coaches will rarely satisfy).
+    agreement_basis: str = "free-text"
+
+
+def _norm(text: str) -> str:
+    return " ".join(text.lower().split())
 
 
 def reconcile(labels: Sequence[CoachLabel]) -> PointTruth:
-    """Combine one point's coach labels, preserving disagreement."""
+    """Combine one point's coach labels, preserving disagreement.
+
+    Agreement needs the same `determinable` answer and, when every label has
+    a taxonomy `cause`, the same cause. Without causes it falls back to
+    matching the free text, which is only useful for a single coach or for
+    synthetic fixtures. Before 2026-11-28 free text was the only basis, so
+    two coaches who meant the same thing in different words were counted as
+    disagreeing and every such point dropped out of the abstention table.
+    """
+    if not labels:
+        raise ValueError("no labels")
     ids = {l.point_id for l in labels}
     assert len(ids) == 1, "labels for more than one point"
     point_id = ids.pop()
-    if not labels:
-        raise ValueError("no labels")
     det = [l.determinable for l in labels]
-    agree = (
-        len(set(det)) == 1
-        and len({l.ended_by for l in labels}) == 1
-        and len({l.advice_near for l in labels}) == 1
-    )
+    causes = [l.cause for l in labels]
+    if all(c is not None for c in causes):
+        unknown = [c for c in causes if c not in CAUSE_TAXONOMY]
+        if unknown:
+            raise ValueError(f"cause not in the taxonomy: {unknown[0]!r}")
+        basis = "cause"
+        same = len(set(causes)) == 1
+    else:
+        basis = "free-text"
+        same = (
+            len({_norm(l.ended_by) for l in labels}) == 1
+            and len({_norm(l.advice_near) for l in labels}) == 1
+        )
     return PointTruth(
         point_id=point_id,
         point_class=labels[0].point_class,
         determinable=det[0] if len(set(det)) == 1 else False,
-        coach_agreement=agree,
+        coach_agreement=len(set(det)) == 1 and same,
+        agreement_basis=basis,
     )
 
 
@@ -150,6 +193,71 @@ def abstention_contingency(
         else:
             table["correct_abstain"] += 1
     return table
+
+
+def _rate(k: int, n: int) -> dict[str, Any]:
+    return {
+        "n": n,
+        "k": k,
+        "rate": round(k / n, 3) if n else None,
+        "wilson95": [round(x, 3) for x in wilson_interval(k, n)],
+    }
+
+
+def abstention_rates(
+    outputs: Sequence[ModelOutput], truths: Sequence[PointTruth]
+) -> dict[str, Any]:
+    """The abstention table as rates per point class and cut, with intervals.
+
+    The module contract is "every metric per class with an uncertainty
+    interval"; abstention_contingency() alone returns pooled raw counts.
+    For each "class|cut" this reports, among points whose ending the coaches
+    agree is determinable, how often the model committed, and among points
+    they agree are NOT determinable, how often it abstained. Points the
+    coaches disagree on are counted under "coach_disagreement" and excluded
+    from both rates.
+    """
+    truth_of = {t.point_id: t for t in truths}
+    acc: dict[str, dict[str, int]] = {}
+    disagreed = 0
+    for o in outputs:
+        t = truth_of.get(o.point_id)
+        if t is None:
+            continue
+        if not t.coach_agreement:
+            disagreed += 1
+            continue
+        a = acc.setdefault(f"{t.point_class}|{o.cut}", {"det_n": 0, "det_commit": 0, "ind_n": 0, "ind_abstain": 0})
+        if t.determinable:
+            a["det_n"] += 1
+            a["det_commit"] += int(o.determined_ending)
+        else:
+            a["ind_n"] += 1
+            a["ind_abstain"] += int(not o.determined_ending)
+    out: dict[str, Any] = {
+        key: {
+            "commits_when_determinable": _rate(a["det_commit"], a["det_n"]),
+            "abstains_when_not_determinable": _rate(a["ind_abstain"], a["ind_n"]),
+        }
+        for key, a in sorted(acc.items())
+    }
+    out["coach_disagreement"] = disagreed
+    return out
+
+
+def factual_accuracy_by_class(
+    verdicts: Sequence[ClaimVerdict],
+    outputs: Sequence[ModelOutput],
+    truths: Sequence[PointTruth],
+) -> dict[str, Any]:
+    """Confirmed-claim rate per "class|cut" with Wilson intervals."""
+    out_of = {o.run_id: o for o in outputs}
+    cls_of = {t.point_id: t.point_class for t in truths}
+    per: dict[str, list[bool]] = {}
+    for v in verdicts:
+        o = out_of[v.run_id]
+        per.setdefault(f"{cls_of[o.point_id]}|{o.cut}", []).append(v.confirmed)
+    return {k: _rate(sum(vs), len(vs)) for k, vs in sorted(per.items())}
 
 
 def advice_appropriateness(
