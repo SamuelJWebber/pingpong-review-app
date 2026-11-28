@@ -139,8 +139,14 @@
     refused: ["Claude declined to review these frames.", false],
     empty_completion: ["Claude sent an empty answer.", false],
     prompt_too_large: ["The request was too large.", false],
+    invalid_request: ["The page sent Claude a request it did not accept.", true],
+    transform_error: ["The page sent Claude a request it did not accept.", true],
+    queue_overflow: ["Too many requests were waiting for Claude.", true],
     cancelled: ["Cancelled.", true],
   };
+  // After one of these the host will refuse every later call in this view, so the page
+  // stops offering Claude until it is reloaded instead of asking again.
+  const BUILTIN_OFF = ["not_granted", "sampling_disabled", "not_declared", "capability_disabled", "capability_removed"];
   function builtinError(e) {
     const code = (e && e.code) || "upstream_error";
     if (code === "rate_limited" && e.reason === "usage_limit") return fail("You have reached your Claude usage limit. Reviews can continue when it resets.", code, true);
@@ -188,6 +194,6 @@
   function saveSettings(storage, st) { try { storage.setItem(STORE, JSON.stringify(st)); return true; } catch (e) { return false; } }
 
   const api = { KINDS, kind, MAX_TOKENS, HTTP_IMAGE_CAP, checkBase, buildRequest, readResult, modelsRequest, readModels, call, listModels,
-    detectBuiltin, callBuiltin, builtinError, loadSettings, saveSettings, STORE };
+    detectBuiltin, callBuiltin, builtinError, BUILTIN_OFF, loadSettings, saveSettings, STORE };
   if (typeof module !== "undefined") module.exports = api; else root.PPProviders = api;
 })(this);

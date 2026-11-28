@@ -25,7 +25,8 @@
   // ---- where the page is running ----
   // Inside a Claude page host, window.claude exists: Claude can be asked without
   // a key, other hosts cannot be called, and files are saved through the host.
-  const env = { host: !!(window.claude && typeof window.claude.use === "function"), builtin: undefined, downloads: null };
+  // off: why Claude was switched off for this view (the viewer declined, or the host refused), "" while usable.
+  const env = { host: !!(window.claude && typeof window.claude.use === "function"), builtin: undefined, downloads: null, off: "" };
 
   function snap() { undo.push(JSON.stringify(S)); if (undo.length > 10) undo.shift(); }
   const fmt = t => { const m = Math.floor(t / 60); return m + ":" + (t % 60).toFixed(1).padStart(4, "0"); };
@@ -80,7 +81,7 @@
       catch (e) { if (e && e.code === "declined") return "declined"; }
     }
     if (env.host) {   // a host page cannot start a download on its own
-      if (typeof data === "string") { await ask({ text: "This view cannot save files. Copy the contents of " + filename + " below.", copy: data, ok: "Close", cancel: false }); return "shown"; }
+      if (typeof data === "string") { await ask({ text: "This view cannot save files. Copy the contents of " + filename + " below, or open this page in a browser on a computer to save it.", copy: data, ok: "Close", cancel: false }); return "shown"; }
       return "unavailable";
     }
     const a = document.createElement("a"), href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type }));
@@ -206,19 +207,22 @@
     else if (busy) return;
     else if (k === "ArrowLeft") { v.currentTime = Math.max(0, v.currentTime - (e.shiftKey ? 0.1 : 1)); e.preventDefault(); }
     else if (k === "ArrowRight") { v.currentTime = Math.min(v.duration || 0, v.currentTime + (e.shiftKey ? 0.1 : 1)); e.preventDefault(); }
-    else if (k === " ") { v.paused ? v.play() : v.pause(); e.preventDefault(); }
+    else if (k === " ") { v.paused ? playNow(v) : v.pause(); e.preventDefault(); }
   });
   function playPoint(p, from) {
     if (busy) return;
-    const v = $("v"); v.currentTime = from == null ? p.start : from; v.play();
+    const v = $("v"); v.currentTime = from == null ? p.start : from; playNow(v);
     v.ontimeupdate = () => { if (v.currentTime >= p.end) { v.pause(); v.ontimeupdate = null; } };
   }
+
+  // A browser may refuse to start playback; the viewer can still press play on the player.
+  function playNow(v) { const r = v.play(); if (r && r.catch) r.catch(() => {}); }
 
   // ---- model connection ----
   // Returns null (none), { error } (set up but incomplete), or a usable connection.
   function activeModel() {
     if (env.host) {
-      if (!env.builtin || !env.builtin.images) return null;
+      if (!env.builtin || !env.builtin.images || env.off) return null;
       return { id: "builtin", label: "Claude (built into this page)", maxImages: Math.min(env.builtin.images.maxCount || 4, F.IMAGE_CAP), bill: "It uses your own Claude account and counts against its usage.",
         call: (prompt, blobs, o) => P.callBuiltin(env.builtin.sample, prompt, blobs, o) };
     }
@@ -233,6 +237,8 @@
     if (m && !m.error) return "Sends still frames of this clip to " + m.label + ". The video itself does not leave this device.";
     if (m && m.error) return m.error + " See Model connection below.";
     if (env.host && env.builtin === undefined) return "Checking whether Claude is available in this page ...";
+    if (env.host && env.off) return env.off + " Reload the page to be asked again, or use the by-hand steps.";
+    if (env.host) return "No model is available in this view. Use the by-hand steps.";
     return "No model is connected. Set one up under Model connection below, or use the by-hand steps.";
   }
   function renderModel() {
@@ -240,9 +246,10 @@
     $("modelline").textContent = m && !m.error ? "Model: " + m.label : "No model connected";
     if (env.host) {
       if (env.builtin === undefined) el.innerHTML = '<p class="muted" id="modelstate">Checking whether Claude is available in this page ...</p>';
+      else if (env.off) el.innerHTML = `<div class="msg warn" id="modelstate">${esc(env.off)} Reviews with Claude are off until you reload this page. The by-hand steps under each point still work.</div>`;
       else if (m) el.innerHTML = `<div class="msg info" id="modelstate">Connected: Claude, built into this page.</div><p class="muted">Reviews run on your own Claude account and count against its usage. Up to ${m.maxImages} images go out per review. Claude asks your permission the first time.</p>`;
       else if (env.builtin) el.innerHTML = '<div class="msg warn" id="modelstate">Claude is available here, but this view cannot send it images, so it cannot review frames. Use the by-hand steps under each point.</div>';
-      else el.innerHTML = '<div class="msg warn" id="modelstate">No model is available in this view. Use the by-hand steps under each point.</div>';
+      else el.innerHTML = '<div class="msg warn" id="modelstate">Claude is not available in this view. Opening this page inside the Claude app or on claude.ai may make it available. The by-hand steps under each point work everywhere.</div>';
       return;
     }
     if (el.dataset.provider === settings.provider && $("prov")) return refreshModelState();
@@ -332,6 +339,11 @@
       }
     } catch (x) {
       if (x.code === "cancelled") { msg("sessmsg", "Stopped. Nothing was saved for point " + p.n + ".", "info"); res = { ok: false, stop: true }; }
+      else if (m.id === "builtin" && (P.BUILTIN_OFF.includes(x.code) || x.code === "images_unavailable")) {
+        // The host will refuse every later call in this view. Nothing about this point failed, so nothing is recorded on it.
+        if (x.code === "images_unavailable") env.builtin = { sample: env.builtin.sample, images: null }; else env.off = x.message;
+        msg("sessmsg", x.message + " Point " + p.n + " was left as it was.", "warn"); res = { ok: false, stop: true, why: x.message, quiet: true };
+      }
       else { fail(x.message || "The review failed."); res = { ok: false, stop: !!x.stop, why: x.message }; }
     } finally { clearBusy(); render(); }
     return res;
@@ -345,7 +357,7 @@
       const cur = S.points.find(x => x.id === p.id); if (!cur || cur.status !== "draft") continue;
       sel = cur.id; msg("batchmsg", "Reviewing point " + cur.n + " (" + (done + failed + 1) + " of " + take.length + ") ...", "info");
       const r = await reviewPoint(cur);
-      if (r.ok) done++; else if (r.stop) { stop = r.why || "stopped"; if (r.why) failed++; break; } else failed++;
+      if (r.ok) done++; else if (r.stop) { stop = r.why || "stopped"; if (r.why && !r.quiet) failed++; break; } else failed++;
     }
     const left = S.points.filter(p => p.status === "draft" && !p.suggested).length;
     msg("batchmsg", "Reviewed " + plural(done, "point") + (failed ? ", " + failed + " failed" : "") + (stop ? ". Stopped early: " + stop : ".") +
@@ -513,7 +525,7 @@
     const rs = $("rst"); if (rs) rs.onclick = async () => { try { if (await guarded(p.id, "reset", () => C.resetPoint(S, p.id))) { save(); render(); msg("sessmsg", "Point reset. Undo is available.", "info"); } } catch (x) { msg("dmsg", x.message, "err"); } };
     const fp = $("fps"); if (fp) fp.onchange = () => { fps = parseInt(fp.value, 10) || 4; };
     const go = (id, o) => { const x = $(id); if (x) x.onclick = async () => { if (blocked("dmsg")) return; const cur = S.points.find(q => q.id === p.id); if (cur) await reviewPoint(cur, o); }; };
-    go("analyze"); go("retry");
+    go("analyze"); go("retry", { fresh: true });   // a host may replay a stored answer; a retry must ask again
     const ra = $("reanalyze"); if (ra) ra.onclick = async () => {
       if (blocked("dmsg")) return;
       try { if (await guarded(p.id, "reset", () => C.resetPoint(S, p.id))) { save(); render(); await reviewPoint(S.points.find(q => q.id === p.id), { fresh: true }); } } catch (x) { msg("dmsg", x.message, "err"); }

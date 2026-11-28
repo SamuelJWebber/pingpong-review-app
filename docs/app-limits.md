@@ -13,6 +13,7 @@
 - More frames a second means smaller frames, because a review sends at most 8 images (fewer if the host allows fewer) of about 1.2 megapixels each, and at most 48 frames. On a wide venue camera a player is small to begin with.
 - Near and far are the model's reading of the picture. Nothing checks that it took the right person as "near".
 - A reply that does not parse, or breaks a check, is recorded as a failure. There is no automatic retry.
+- In a hosted Claude page, if you decline Claude's permission prompt (or the host refuses), the page stops offering Claude until it is reloaded. It does not ask again by itself, and nothing is recorded on the point.
 - "Review again" asks for a fresh answer. Two runs on the same clip can differ; nothing measures how much.
 - The `frames-v1` prompt has never been evaluated. It was written from the build-spec rubric and the lessons in `docs/model-test-*.md`.
 

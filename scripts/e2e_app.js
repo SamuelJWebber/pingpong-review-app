@@ -423,7 +423,7 @@ const server = http.createServer((req, res) => {
         return {text:JSON.stringify(review(input)),truncated:false,modelTierApplied:'default'}},
         {limits:async()=>({maxPromptBytes:262144,images:window.__sample.max?{maxCount:window.__sample.max,maxInputBytes:2e7,mediaTypes:['image/jpeg']}:undefined})});
       const downloads={save:async r=>{if(window.__savesDecline)throw {code:'declined',message:'no'};window.__saves.push({filename:r.filename,kind:typeof r.data==='string'?'string':'blob',size:typeof r.data==='string'?r.data.length:r.data.size});return {status:'saved'}}};
-      window.claude={use:async n=>n==='sample'?sample:n==='downloads'&&!window.__noDownloads?downloads:null};})();`;
+      window.claude={use:async n=>{if(window.__useDelay)await new Promise(r=>setTimeout(r,window.__useDelay));return n==='sample'&&!window.__noSample?sample:n==='downloads'&&!window.__noDownloads?downloads:null}};})();`;
     await fresh(HOST); await sleep(300);
     ok(/Connected: Claude, built into this page/.test(await txt('#modelstate')) && !(await has('#prov')) && !(await has('#key')) && /Model: Claude \(built into this page\)/.test(await txt('#modelline')), 'in a host the page uses Claude directly and shows no provider or key fields');
     await pick(VID); await click('input[value=near]'); await addPt(100, 108); await addPt(130, 136);
@@ -434,10 +434,17 @@ const server = http.createServer((req, res) => {
     ok(/Claude \(built into this page\), Claude default tier · \d+ frames/.test(await txt('#runline')), 'run record names the host Claude: ' + (await txt('#runline')));
     await click('#reanalyze'); await sleep(200);
     ok(await until(`window.__sample.calls.length===2`) && await idle() && (await ev(`window.__sample.calls[1].cache`)) === false && /COMPLETED/.test((await states())[0]), 'Review again asks for a fresh answer instead of a cached one');
-    await ev(`window.__sample.mode='not_granted'`); await click('#analyzeall');
-    ok(await until(`/Stopped early/.test(document.getElementById('batchmsg').innerText)`) && /was not allowed for this page, so nothing was sent/.test(await txt('#batchmsg')), 'declining the host permission stops the batch with a plain reason');
-    await selPt(1); ok(/FAILED/.test((await states())[1]) && /was not allowed/.test(await txt('#failbox')), 'the point shows the same reason');
-    await ev(`window.__sample.mode='ok'`); await click('#retry'); ok(await waitStatus(1, '/COMPLETED/'), 'Try again succeeds once allowed');
+    // a call that fails is recorded on the point; Try again must not be answered from the host's five-minute store
+    await ev(`window.__sample.mode='upstream_error'`); await selPt(1); await click('#analyze');
+    ok(await waitStatus(1, '/FAILED/') && /could not answer \(upstream_error\)/.test(await txt('#failbox')), 'a failed host call is recorded on the point with its reason: ' + (await txt('#failbox')).slice(0, 90));
+    await ev(`window.__sample.mode='ok'`); await click('#retry');
+    ok(await waitStatus(1, '/COMPLETED/') && (await ev(`window.__sample.calls[window.__sample.calls.length-1].cache`)) === false, 'Try again asks for a fresh answer and succeeds');
+    // the viewer declines: Claude is off for this view, the page does not ask again, and nothing is recorded on the point
+    await addPt(150, 156); await ev(`window.__sample.mode='not_granted'`); const nCalls = await ev(`window.__sample.calls.length`); await click('#analyzeall');
+    ok(await until(`/Stopped early/.test(document.getElementById('batchmsg').innerText)`) && /was not allowed for this page, so nothing was sent/.test(await txt('#batchmsg')) && !/failed/.test(await txt('#batchmsg')), 'declining the host permission stops the batch with a plain reason: ' + (await txt('#batchmsg')));
+    ok(/DRAFT/.test((await states())[2]) && /off until you reload this page/.test(await txt('#modelstate')) && /No model connected/.test(await txt('#modelline')) && await ev(`document.getElementById('analyzeall').disabled`), 'after a decline the point is untouched and Claude is off for this view');
+    await selPt(2); ok(await ev(`document.getElementById('analyze').disabled`) && /Reload the page to be asked again/.test(await txt('#analyzehint')), 'the review button is off and says how to be asked again');
+    await selPt(0); ok(await ev(`document.getElementById('reanalyze').disabled`) && (await ev(`window.__sample.calls.length`)) === nCalls + 1, 'the page does not ask Claude again in this view');
     await click('#export'); await sleep(300); await click('#report'); await sleep(300);
     const saves = JSON.parse(await ev(`JSON.stringify(window.__saves)`));
     ok(saves.length === 2 && saves[0].filename === base + '.pp-session.json' && saves[1].filename === base + '.review.md' && saves.every(s => s.kind === 'string' && s.size > 500), 'files are handed to the host to save: ' + saves.map(s => s.filename).join(', '));
@@ -452,6 +459,12 @@ const server = http.createServer((req, res) => {
     // a host that can ask Claude but cannot send images
     await setInit(BASE_INIT, HOST, `window.__sample.max=0;`); await go(PAGE); await sleep(300);
     ok(/cannot send it images/.test(await txt('#modelstate')) && /No model connected/.test(await txt('#modelline')), 'a view that cannot send images says so and offers the by-hand steps');
+    // a host that answers late, and a host view with no Claude at all
+    await setInit(BASE_INIT, HOST, `window.__useDelay=4000;`); await go(PAGE);
+    ok(/Checking whether Claude is available/.test(await txt('#modelstate')) && !(await has('#prov')), 'while the host has not answered, the page says it is checking and shows no key fields');
+    ok(await until(`/Connected: Claude/.test(document.getElementById('modelstate').innerText)`, 8000), 'and it connects when the host answers');
+    await setInit(BASE_INIT, HOST, `window.__noSample=true;`); await go(PAGE); await sleep(300);
+    ok(/Claude is not available in this view/.test(await txt('#modelstate')) && !(await has('#prov')) && !(await has('#key')), 'a host view without Claude says so and still shows no key fields');
     // phone width, with a review and plan on screen
     await setInit(BASE_INIT, HOST); await go(PAGE); await sleep(300); await pick(VID); await selPt(0);
     await send('Emulation.setDeviceMetricsOverride', { width: 412, height: 1800, deviceScaleFactor: 1, mobile: true }); await sleep(500);
