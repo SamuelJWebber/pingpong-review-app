@@ -1,42 +1,46 @@
 # HANDOFF: pingpong-review-app (2026-11-29)
 
 ## What this repo is
-- `app/`: a by-hand video review page (`app/index.html`, desktop Chrome, no backend).
+- `app/`: a video review page (`app/index.html`, desktop Chrome, no backend). By hand,
+  plus optional model reviews from time-stamped frame sheets (from PR #2).
 - `ppperf/`: Python analytics (parsers, score/point logic, review state, reports).
-- main: `fd84d1d`. Public repo: read CLAUDE.md first.
+- Read CLAUDE.md first: public-repo rules, what agents must never run.
 
-## Tests (main)
-- `PYTHONPATH=. python3 -m pytest tests -q`: 80 passed, 16 skipped
-- `node --test jstests/*.test.js`: 18 pass
-- e2e: see CLAUDE.md (google-chrome, ffmpeg, port 9444, one at a time)
+## Tests (main after PR #1, PR #2 and the cleanup branch, 2026-11-29)
+- `PYTHONPATH=. python3 -m pytest tests -q`: 105 passed, 12 skipped
+- `node --test jstests/*.test.js`: 54 pass
+- e2e (`scripts/e2e_app.js`, synthetic video, port 9444): 180 PASS, ALL PASSED
+- CI: `.github/workflows/tests.yml` runs pytest and node on push and PR (no e2e).
 
-## Branch claude/work-orders-2026-11-29 (WO-PINGPONG-REVIEW-APP-1)
+## Done on 2026-11-29 (work orders WO-1, WO-2, WO-4)
 - Personal specifics in docs, fixtures and tests replaced with neutral labels
   (replay A, replay B, phone clip C; chat links read "private"). Findings unchanged.
 - `.gitignore` blocks media and personal session outputs (exception: the synthetic demo clip).
-- CLAUDE.md and AGENTS.md added. Not yet merged to main: needs Sam's yes.
-- Old commits and PR refs still hold the removed text. Making the repo private,
-  or a history purge, is Sam's call.
+- CLAUDE.md and AGENTS.md (identical) added.
+- PR #1 (ChatGPT, practice card) and PR #2 (Claude, model reviews) reviewed and merged
+  with merge commits, in that order, on Sam's yes.
+  - Per-head results: PR #1 80 passed/16 skipped, node 22, e2e 75 PASS.
+    PR #2 105/12, node 54, e2e 180 PASS.
+  - Review of PR #2: model text reaches innerHTML only through `esc()` (spot check);
+    the hosted path asks `window.claude` sample with images.
+- Old commits and PR refs still hold the removed text. Sam chose to make the repo
+  private (pending: see Open).
 
-## Draft PRs
-- PR #1 `codex/practice-cue-scorecard` (67aeb50, ChatGPT): practice card, session file v2.
-- PR #2 `claude/finish-app` (b00215b, Claude): model reviews from frame sheets,
-  point suggestions, practice plan, report, session file v3. Contains PR #1.
-- Merge order: PR #1 by merge commit, then PR #2 by merge commit. A squash or
-  rebase of PR #1 makes PR #2 conflict in 5 files.
-
-## Model calls (PR #2 only, only on a Review click)
-- 8 images per review, max_tokens 4096, 12 points per "Review all",
-  consent once per provider per page load. No cost shown first.
-- An own API key sits in localStorage `pp-model-v1`, which other file:// pages can read.
+## Open
+- (a) Own API key stored in localStorage `pp-model-v1` (app/providers.js); other
+  file:// pages can read it. Fix in progress on branch claude/work-orders-2026-11-29.
+- (b) `window.PP_AUTO_DIALOG` (app/ui.js) answers the consent dialog that sends frames.
+  It is meant for tests only; any script in the page can set it.
+- (c) Cost: consent once per provider per page load; "Review all" sends up to 12
+  points of up to 8 images each at max_tokens 4096, with no count or cost shown first.
+- (d) Default model ids have never been called live.
+- Repo visibility change to private.
 
 ## Private material
 - Footage, frame sheets and the source list live in Sam's Drive (PRIVATE-MANIFEST.md).
 
 ## Next
-- WO-2: review PRs #1 and #2, run all suites incl. e2e, merge in order on Sam's yes.
-- WO-3: next-session guide plus private hosted page (before Dec 14), after WO-2.
-- WO-4: GitHub Actions for the unit tests.
+- WO-3: next-session guide plus private hosted page (before Dec 14).
 
 ## Unverified
 - No real model call; no real footage through the app; no phone test;
