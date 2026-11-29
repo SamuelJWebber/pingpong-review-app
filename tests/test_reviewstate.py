@@ -12,7 +12,7 @@ def clips():
     return [
         {"id": "may30-p1", "local_file": "point-2026-05-30-game2-p1.mp4",
          "source_video": MAY["source_video"], "start_s": MAY["start_s"], "end_s": MAY["end_s"], "label": "May 30 pt"},
-        {"id": "oct20-p5", "local_file": "p5.mp4", "source_video": "user-photos-2026-10-20-24min.mp4",
+        {"id": "oct20-p5", "local_file": "p5.mp4", "source_video": "replay-B.mp4",
          "start_s": 1392, "end_s": 1399.5, "label": "Oct 20 p5"},
     ]
 

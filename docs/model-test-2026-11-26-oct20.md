@@ -2,12 +2,11 @@
 
 ## Source and authorization
 
-Same authorization as docs/model-test-2026-11-26.md (the user 2026-11-25 23:51:
-"use my pingpong videos in photos"; personal prototype analysis only).
-Source: user-photos-2026-10-20-24min.mp4 (1920x1080, 30fps, 1440.1s),
-a PingPod replay (watermarked PINGPOD x TT-SMASHCITY.COM) the user saved to his
-Google Photos - provenance class 1 (PingPod property, personal use only),
-downloaded via Photos' own Download action. No PingPod platform access.
+Same authorization as docs/model-test-2026-11-26.md (Sam authorized a one-off
+personal analysis of his own saved videos, 2026-11-25; personal prototype analysis only).
+Source: replay B (1920x1080, 30fps, 1440.1s),
+a PingPod replay (watermarked PINGPOD x TT-SMASHCITY.COM) the user saved
+(PingPod property, personal use only). No PingPod platform access.
 
 ## Point segmentation (grounded, not model-derived)
 

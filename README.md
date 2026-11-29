@@ -55,6 +55,8 @@ node --test jstests/*.test.js               # Node 22+; expected: 54 pass
 sh scripts/make_synthetic_videos.sh /tmp/pp-syn   # needs ffmpeg; writes main.mp4, other.mp4, motion.mp4
 node scripts/e2e_app.js /tmp/pp-syn/main.mp4 /tmp/pp-syn/other.mp4 /tmp/pp-out   # needs Google Chrome; ~4 min; expected: 180 PASS, ALL PASSED
 ```
+CI: .github/workflows/tests.yml (pytest and node on every push and pull request; no e2e).
+
 The 12 skips need withheld fixtures (PingPod replay page, rating-site data, scoreboard frame crops). What these tests cover: parsers, score/point logic, and the review app's mechanics (marking, suggestions, frame capture, the request sent to a model, how a reply is checked and stored, the practice plan, session files, labels). The e2e serves the app from 127.0.0.1 next to a stand-in for the model providers and runs on synthetic test-pattern video, so it checks the app only. Nothing here validates a vision model, coaching quality or point-winner detection; no model output is bundled as evidence. Findings from real footage are in docs/ as tentative notes, with the footage withheld.
 
 Integration notes and their verification status are in `docs/`. A review of the analysis and of what changed on 2026-11-28 is in `docs/review-2026-11-28.md`.

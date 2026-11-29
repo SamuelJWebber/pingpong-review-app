@@ -13,10 +13,10 @@ def _run(**over):
         "id": "run-2026-11-26-may30-p1",
         "captured_at": "2026-11-26T05:01:00Z",
         "model_surface": "gemini.google.com web chat, 'Neon' picker, Personal Intelligence OFF",
-        "chat_url": "https://gemini.google.com/app/44b4b84d278e778d",
+        "chat_url": "private",
         "prompt_id": "POINT_REVIEW neutral-v1",
         "clip": {
-            "source_video": "user-photos-2026-05-30-2220.mp4",
+            "source_video": "replay-A.mp4",
             "provenance_class": "pingpod_replay_saved_to_photos",
             "start_s": 17.5,
             "end_s": 23.5,
@@ -69,7 +69,7 @@ def test_bad_verification_state_rejected():
 def test_load_run_roundtrip(tmp_path):
     p = tmp_path / "r.json"
     p.write_text(json.dumps(_run()))
-    assert load_run(p)["chat_url"].endswith("44b4b84d278e778d")
+    assert load_run(p)["chat_url"] == "private"
 
 
 def test_overall_label_never_claims_accuracy():
@@ -83,9 +83,9 @@ def test_render_marks_output_unverified_with_provenance():
     out = render_run_review([_run()])
     assert "UNVERIFIED" in out
     assert "not coach truth" in out
-    assert "user-photos-2026-05-30-2220.mp4" in out
+    assert "replay-A.mp4" in out
     assert "pingpod_replay_saved_to_photos" in out
-    assert "44b4b84d278e778d" in out
+    assert "private" in out
     # response text is data, never interpolated as HTML
     assert "The clip shows a table tennis point" in out
 

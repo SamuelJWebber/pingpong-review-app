@@ -3,9 +3,9 @@
 # Direct visual review of Oct 20 clips, v2 (dense frames). My own review, not a model run.
 
 v1 (1 fps montages) is superseded. Its winner and "mid-rally" claims are withdrawn (see CORRECTION LOG in model-test-2026-11-26-oct20.md).
-Source: /downloads/points-oct20/p1-p6.mp4 (the user's Photos video, personal analysis only). Frames at 6 fps (1/6 s steps) cropped to table and players:
+Source: /downloads/points-oct20/p1-p6.mp4 (replay B, personal analysis only). Frames at 6 fps (1/6 s steps) cropped to table and players:
 docs/proof-oct20/hd_*.jpg. Each sheet is 12 frames, 2 s. Coverage: p4 0-6s, p3 2-8s, p1 4-8s, p5 2.5-6.5s. Dense coverage is now complete: see Addendum 2.
-Times are clip seconds, +/-0.17s. Near = near the camera: black sleeveless top, red paddle, glasses. Far = dark navy long sleeve. Which is the user is NOT determined.
+Times are clip seconds, +/-0.17s. Near = the player nearer the camera. Far = the player at the far end. Which is the user is NOT determined.
 Ball: a few pixels wide, visible in some frames only. Placement, spin, speed, stroke type, whether a ball was in or out, and who won are NOT determined for any clip. No winner is inferred.
 
 ## p4 (dense 0-6s)
@@ -48,9 +48,9 @@ Single reader, no independent coach check. This is not a model accuracy result a
 ## Addendum: p2 and p6 at 4 fps (read 2026-11-26 13:13)
 LABEL FIX 13:14: the first versions of the d_p2_6 and d_p6_6 sheets restarted their time labels at 0 instead of clip time. All four d_* sheets are regenerated and every tile now reads 'clip-t N s' in clip-relative seconds. Anything quoted from the old second-half sheets must be re-read with +6 s.
 Sheets: docs/proof-oct20/d_p2_0.jpg, d_p2_6.jpg, d_p6_0.jpg, d_p6_6.jpg (4 fps, full frame, small figures; ball not visible).
-Near player = black sleeveless top, black shorts. Far player small, dark clothing.
+Near player = nearer the camera. Far player = far end, small in frame.
 - p2 (12.0 s): NOT a single clean point. 0 to about 5.0 s the near player is in an active exchange. About 5.25 to 6.0 s he bends to the floor (looks like picking up a ball). From about 6.0 s he walks back to the table and plays again to the end of the clip. So p2 most likely holds two separate plays; the first looks ended by about 5.25 s. Ball never visible, so the end of play is inferred from posture only (UNVERIFIED).
-- p6 (9.0 s): near player in play from 0 to about 7.5 s (far player at the table end in dark clothing). He walks back from the table at about 7.5 to 8.0 s and bends to the floor from about 8.25 s (looks like ball retrieval); the clip ends in that posture. (An earlier version of this note said 7.25 s: corrected after the label fix below.) The clip start at 0 s is not verified as a serve; the first frame already shows both players in position.
+- p6 (9.0 s): near player in play from 0 to about 7.5 s (far player at the far table end). He walks back from the table at about 7.5 to 8.0 s and bends to the floor from about 8.25 s (looks like ball retrieval); the clip ends in that posture. (An earlier version of this note said 7.25 s: corrected after the label fix below.) The clip start at 0 s is not verified as a serve; the first frame already shows both players in position.
 - Neither clip's winner, placement, spin or in/out is determined. No identity claim.
 Still not covered at dense fps: p1 0-4 s and 8-10.5 s, p3 0-2 s and 8-12 s, p4 6-12 s, p5 0-2.5 s.
 

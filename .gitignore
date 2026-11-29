@@ -1,2 +1,18 @@
 __pycache__/
 *.pyc
+.venv/
+# Keep footage, frames and personal session outputs out of this public repo
+*.mp4
+*.mov
+*.m4v
+*.webm
+*.jpg
+*.jpeg
+*.png
+*.heic
+*.pp-session.json
+*.practice.txt
+*.review.md
+tests/fixtures/
+docs/proof-*/
+!examples/practice-card/practice-demo.*

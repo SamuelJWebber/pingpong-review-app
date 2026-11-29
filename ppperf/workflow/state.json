@@ -3,7 +3,7 @@
     {
       "id": "may30-p1",
       "local_file": "point-2026-05-30-game2-p1.mp4",
-      "source_video": "user-photos-2026-05-30-2220.mp4",
+      "source_video": "replay-A.mp4",
       "start_s": 17.5,
       "end_s": 23.5,
       "label": "May 30 pt"
@@ -11,7 +11,7 @@
     {
       "id": "oct20-p1",
       "local_file": "points-oct20/p1.mp4",
-      "source_video": "user-photos-2026-10-20-24min.mp4",
+      "source_video": "replay-B.mp4",
       "start_s": 852,
       "end_s": 862.5,
       "label": "Oct 20 p1"
@@ -19,7 +19,7 @@
     {
       "id": "oct20-p5",
       "local_file": "points-oct20/p5.mp4",
-      "source_video": "user-photos-2026-10-20-24min.mp4",
+      "source_video": "replay-B.mp4",
       "start_s": 1392,
       "end_s": 1399.5,
       "label": "Oct 20 p5"
