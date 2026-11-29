@@ -46,9 +46,22 @@
 ## Private material
 - Footage, frame sheets and the source list live in Sam's Drive (PRIVATE-MANIFEST.md).
 
+## WO-3 (2026-11-29): the next real session
+- `docs/next-session.md` (on the branch, not on main: merging needs Sam's yes): from a
+  saved replay to a receive-win count and a missed-return count, mapped onto the
+  private Drive receive scorecard. Every button name and key was checked against main's
+  app/index.html and app/ui.js.
+- Private claude.ai artifact (owner-only; link in the Drive done file, never here),
+  built from main's app/ (so without the key fix; the hosted page uses no key).
+  Declares sample (images) and downloads. Changes made for the publish contract only:
+  removed the doctype, html/head/body tags and the two meta tags (the host's skeleton
+  supplies them). All 9 scripts resolve. Hosted review not yet seen live; Sam's first
+  run is the test.
+
 ## Next
-- WO-3: next-session guide plus private hosted page (before Dec 14). PR #2 is on main,
-  so it can start. The hosted page needs no key, so it does not wait on (a).
+- Sam: one replay MP4, which player he is, 30 to 60 minutes, and a yes in the page's
+  dialog if he wants Claude reviews.
+- If the app on main changes, republish the artifact from the same scratch copy recipe.
 
 ## Unverified
 - No real model call; no real footage through the app; no phone test;
