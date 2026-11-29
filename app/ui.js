@@ -260,14 +260,16 @@
       (k ? `<div class="field"><label for="base">Address</label><input type="text" id="base" value="${esc(cfg.baseUrl)}" autocomplete="off" spellcheck="false" placeholder="https://..."></div>
       <div class="field"><label for="key">API key${k.needsKey ? "" : " (optional)"}</label><input type="password" id="key" value="${esc(cfg.key)}" autocomplete="off" spellcheck="false"></div>
       <div class="field"><label for="mdl">Model</label><input type="text" id="mdl" list="mdls" value="${esc(cfg.model)}" autocomplete="off" spellcheck="false"><datalist id="mdls"></datalist></div>
+      <div class="field"><label><input type="checkbox" id="remember" ${settings.remember ? "checked" : ""}> Remember keys on this computer</label></div>
       <div class="row"><button id="loadmodels">Load model list</button><button id="forget">Forget this key</button></div>
-      <p class="muted">${esc(k.keyHint)} The key is kept in this browser's storage, sent only to the address above, and never written to a session file or report. Anyone who can use this browser profile can read it.</p>` : "") +
+      <p class="muted">${esc(k.keyHint)} The key is sent only to the address above and never written to a session file or report. Unless you tick Remember, it is kept only until you close or reload this page. A remembered key sits in this browser's storage, where other pages opened from files on this computer can read it.</p>` : "") +
       '<div id="modelmsg"></div><div id="modelstate"></div>';
     $("prov").onchange = () => { settings.provider = $("prov").value; saveSettings(); renderModel(); renderDetail(); };
     if (!k) return refreshModelState();
     const bind = (id, f) => { $(id).oninput = () => { cfg[f] = $(id).value; saveSettings(); refreshModelState(); refreshReviewButtons(); }; };
     bind("base", "baseUrl"); bind("key", "key"); bind("mdl", "model");
-    $("forget").onclick = () => { cfg.key = ""; $("key").value = ""; saveSettings(); refreshModelState(); refreshReviewButtons(); msg("modelmsg", "Key removed from this browser.", "info"); };
+    $("remember").onchange = () => { settings.remember = $("remember").checked; saveSettings(); msg("modelmsg", settings.remember ? "Keys will be kept in this browser's storage." : "Keys are no longer stored; they last until you close this page.", "info"); };
+    $("forget").onclick = () => { cfg.key = ""; $("key").value = ""; saveSettings(); refreshModelState(); refreshReviewButtons(); msg("modelmsg", "Key removed from this page and this browser.", "info"); };
     $("loadmodels").onclick = async () => {
       msg("modelmsg", "Asking " + k.name + " for its model list ...", "info");
       try {

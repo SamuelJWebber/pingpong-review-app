@@ -372,7 +372,9 @@ const server = http.createServer((req, res) => {
     await click('#report'); await sleep(1000);
     const md = fs.readFileSync(dl(base + '.review.md'), 'utf8');
     ok(/^# Ping pong point review: /.test(md) && /### 1\. Recovery \(seen in 8 of 8 points\)/.test(md) && /No coach has checked them/.test(md) && /· failed/.test(md) && !md.includes(KEY), 'report saved: plan, points, the unverified notice, no key');
-    ok(!(await ev(`Object.keys(localStorage).filter(k=>k.startsWith('pp-review-v1:')).map(k=>localStorage.getItem(k)).join('')`)).includes(KEY) && (await ev(`localStorage.getItem('pp-model-v1')`)).includes(KEY), 'the key is stored with the settings only, never with a session');
+    ok(!(await ev(`Object.keys(localStorage).filter(k=>k.startsWith('pp-review-v1:')).map(k=>localStorage.getItem(k)).join('')`)).includes(KEY) && !(await ev(`localStorage.getItem('pp-model-v1')`)).includes(KEY), 'by default the key is kept in memory only: not in a session, not in storage');
+    await ev(`(()=>{const c=document.getElementById('remember');c.checked=true;c.dispatchEvent(new Event('change'));return 1})()`);
+    ok((await ev(`localStorage.getItem('pp-model-v1')`)).includes(KEY), 'ticking Remember stores the key with the settings');
     await choose('#prov', 'anthropic'); await click('#forget');
     ok(!(await ev(`JSON.parse(localStorage.getItem('pp-model-v1')).cfg.anthropic.key`)) && /Enter your API key/.test(await txt('#modelstate')), 'Forget this key removes it from the browser and the connection is no longer ready');
     const kept = await states();

@@ -33,7 +33,7 @@
 
 ## Keys, storage, privacy
 
-- An own-key provider's key is kept in the browser's `localStorage`, readable by anyone who can use that browser profile. It is sent only in a request header to the address shown, never in an address, and never written to a session file or report. Plain `http` is accepted only for `localhost`.
+- An own-key provider's key is kept in memory for the page load only, unless the user ticks "Remember keys on this computer". A remembered key sits in the browser's `localStorage`, readable by anyone who can use that browser profile and, in Chrome, by any other page opened from a `file://` address. A key stored by an earlier version is ignored and wiped on the next settings save. It is sent only in a request header to the address shown, never in an address, and never written to a session file or report. Plain `http` is accepted only for `localhost`.
 - Sessions autosave in the browser (points, statuses, reviews, pasted text; never video or frames). A file is matched by name, size and duration. Clearing site data loses the autosave; use Save session file. If storage is blocked the page says so and keeps working in memory.
 - Frames show everyone in the picture. The app asks before the first send to each connection and says so. It cannot know whether you may share the footage.
 - `window.PP_AUTO_DIALOG` is a hook for the automated tests: when a page script sets it to a function, that function answers the app's dialogs. Nothing sets it in normal use.

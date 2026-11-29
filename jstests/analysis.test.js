@@ -387,8 +387,15 @@ test("settings: defaults per provider, tolerant load, never part of a session fi
   const mem = { v: null, getItem() { return this.v; }, setItem(k, x) { this.v = x; } };
   let st = P.loadSettings(mem);
   assert.equal(st.provider, ""); assert.equal(st.cfg.anthropic.baseUrl, "https://api.anthropic.com"); assert.equal(st.cfg.gemini.model, "gemini-flash-latest"); assert.equal(st.cfg.openai.baseUrl, "");
-  st.provider = "gemini"; st.cfg.gemini.key = "TEST-KEY-NOT-REAL"; assert.ok(P.saveSettings(mem, st));
-  st = P.loadSettings(mem); assert.equal(st.provider, "gemini"); assert.equal(st.cfg.gemini.key, "TEST-KEY-NOT-REAL");
+  assert.equal(st.remember, false);
+  st.provider = "gemini"; st.cfg.gemini.key = "TEST-KEY-NOT-REAL"; st.cfg.gemini.model = "m-1"; assert.ok(P.saveSettings(mem, st));
+  assert.ok(!/TEST-KEY/.test(mem.v), "without remember the key is not written to storage");
+  assert.equal(st.cfg.gemini.key, "TEST-KEY-NOT-REAL", "the in-memory settings keep the key");
+  st = P.loadSettings(mem); assert.equal(st.provider, "gemini"); assert.equal(st.cfg.gemini.model, "m-1"); assert.equal(st.cfg.gemini.key, "");
+  st.cfg.gemini.key = "TEST-KEY-NOT-REAL"; st.remember = true; assert.ok(P.saveSettings(mem, st));
+  st = P.loadSettings(mem); assert.equal(st.remember, true); assert.equal(st.cfg.gemini.key, "TEST-KEY-NOT-REAL");
+  st.remember = false; assert.ok(P.saveSettings(mem, st)); assert.ok(!/TEST-KEY/.test(mem.v), "unticking remember removes the stored key");
+  mem.v = JSON.stringify({ provider: "gemini", cfg: { gemini: { key: "OLD-KEY" } } }); assert.equal(P.loadSettings(mem).cfg.gemini.key, "", "a key stored before this change is not loaded");
   mem.v = "{broken"; assert.equal(P.loadSettings(mem).provider, "");
   mem.v = JSON.stringify({ provider: "evil", cfg: { anthropic: { key: 5 } } }); st = P.loadSettings(mem); assert.equal(st.provider, ""); assert.equal(st.cfg.anthropic.key, "");
   assert.equal(P.saveSettings({ setItem() { throw new Error("full"); } }, st), false);

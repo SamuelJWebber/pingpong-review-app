@@ -178,20 +178,29 @@
   }
 
   // ---- settings kept in this browser only (never in a session file) ----
+  // A key is written to storage only when the user ticked "remember" (st.remember).
+  // Otherwise it lives in memory for this page load: other file:// pages can read
+  // this page's localStorage, so a stored key is exposed to any local HTML file.
   const STORE = "pp-model-v1";
   function loadSettings(storage) {
-    const st = { provider: "", cfg: {} };
+    const st = { provider: "", remember: false, cfg: {} };
     for (const k of KINDS) st.cfg[k.id] = { baseUrl: k.baseUrl, model: k.model, key: "" };
     try {
       const raw = JSON.parse(storage.getItem(STORE) || "null");
       if (raw && typeof raw === "object") {
         if (kind(raw.provider)) st.provider = raw.provider;
-        for (const k of KINDS) { const c = raw.cfg && raw.cfg[k.id]; if (c && typeof c === "object") for (const f of ["baseUrl", "model", "key"]) if (typeof c[f] === "string") st.cfg[k.id][f] = c[f]; }
+        st.remember = raw.remember === true;
+        const fields = st.remember ? ["baseUrl", "model", "key"] : ["baseUrl", "model"];
+        for (const k of KINDS) { const c = raw.cfg && raw.cfg[k.id]; if (c && typeof c === "object") for (const f of fields) if (typeof c[f] === "string") st.cfg[k.id][f] = c[f]; }
       }
     } catch (e) { /* unreadable settings are ignored */ }
     return st;
   }
-  function saveSettings(storage, st) { try { storage.setItem(STORE, JSON.stringify(st)); return true; } catch (e) { return false; } }
+  function saveSettings(storage, st) {
+    const out = { provider: st.provider, remember: !!st.remember, cfg: {} };
+    for (const id of Object.keys(st.cfg || {})) { const c = st.cfg[id] || {}; out.cfg[id] = { baseUrl: c.baseUrl, model: c.model, key: out.remember ? c.key : "" }; }
+    try { storage.setItem(STORE, JSON.stringify(out)); return true; } catch (e) { return false; }
+  }
 
   const api = { KINDS, kind, MAX_TOKENS, HTTP_IMAGE_CAP, checkBase, buildRequest, readResult, modelsRequest, readModels, call, listModels,
     detectBuiltin, callBuiltin, builtinError, BUILTIN_OFF, loadSettings, saveSettings, STORE };

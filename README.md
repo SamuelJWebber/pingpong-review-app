@@ -53,7 +53,7 @@ python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
 PYTHONPATH=. python3 -m pytest tests -q     # expected: 105 passed, 12 skipped (needs ffmpeg and node for 6 of them; without them those skip too)
 node --test jstests/*.test.js               # Node 22+; expected: 54 pass
 sh scripts/make_synthetic_videos.sh /tmp/pp-syn   # needs ffmpeg; writes main.mp4, other.mp4, motion.mp4
-node scripts/e2e_app.js /tmp/pp-syn/main.mp4 /tmp/pp-syn/other.mp4 /tmp/pp-out   # needs Google Chrome; ~4 min; expected: 180 PASS, ALL PASSED
+node scripts/e2e_app.js /tmp/pp-syn/main.mp4 /tmp/pp-syn/other.mp4 /tmp/pp-out   # needs Google Chrome; ~4 min; expected: 181 PASS, ALL PASSED
 ```
 CI: .github/workflows/tests.yml (pytest and node on every push and pull request; no e2e).
 
