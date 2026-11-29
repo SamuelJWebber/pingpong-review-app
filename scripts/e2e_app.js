@@ -13,6 +13,8 @@ const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++};
  const ws=new WebSocket(t.webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);
  let id=0;const pend={};ws.onmessage=m=>{const d=JSON.parse(m.data);if(pend[d.id])pend[d.id](d)};
  const send=(method,params={})=>new Promise(r=>{const i=++id;pend[i]=r;ws.send(JSON.stringify({id:i,method,params}))});
+ const downloads=fs.mkdtempSync(path.join(path.resolve(OUT),'downloads-'));
+ await send('Browser.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});
  await send('Page.enable');await send('Page.addScriptToEvaluateOnNewDocument',{source:'window.confirm=()=>true'});
  const ev=async e=>{if(process.env.TRACE)console.log('  ev> '+e.slice(0,90));const r=(await send('Runtime.evaluate',{expression:e,awaitPromise:true,returnByValue:true})).result;if(r.exceptionDetails)throw new Error(JSON.stringify(r.exceptionDetails));return r.result.value};
  const shot=async n=>fs.writeFileSync(OUT+'/'+n,Buffer.from((await send('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
@@ -144,7 +146,7 @@ const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++};
  const sp=await ev(`(async()=>{const v=document.getElementById('v');v.pause();const b=document.getElementById('rst');b.focus();b.dispatchEvent(new KeyboardEvent('keydown',{key:' ',bubbles:true,cancelable:true}));await new Promise(r=>setTimeout(r,200));return v.paused})()`);
  ok(sp,'Space on a focused button does not start the video');
  // full session export -> delete all -> import roundtrip through the real UI
- const before=await states();const dl=process.env.HOME+'/Downloads/'+path.basename(VID).replace(/\.[^.]+$/,'')+'.pp-session.json';
+ const before=await states();const dl=path.join(downloads,path.basename(VID).replace(/\.[^.]+$/,'')+'.pp-session.json');
  try{fs.unlinkSync(dl)}catch(e){}
  await click('#export');await sleep(1200);ok(fs.existsSync(dl),'session file downloaded: '+dl);
  const sf=JSON.parse(fs.readFileSync(dl,'utf8'));ok(sf.points.length===4&&sf.schema==='pp-session'&&!JSON.stringify(sf).includes('blob:'),'session file has 4 points, schema tag, no video bytes/urls');
@@ -182,6 +184,28 @@ const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++};
  await ev(`document.querySelectorAll('#list .pt')[0].click()`);await sleep(200);
  ok(/COMPLETED/.test((await states())[0])&&/forehand/.test(await txt('#resptxt')),'undo after confirmed reset restores the response');
  await shot('app-undo.png');
+ // Score a cue by hand independently of model-review status, then take it into the next session.
+ await ev("window.prompt=()=> 'My first receive landed'");await click('#setcue');
+ const score=async (index,value)=>{
+  await ev(`document.querySelectorAll('#list .pt')[${index}].click()`);
+  await setv('#practice-mark',value);
+  await ev("document.getElementById('practice-mark').dispatchEvent(new Event('change'))");
+ };
+ await score(0,'met');await score(1,'missed');await score(2,'unclear');
+ ok(/1\/2 met \(50%\).*1 unclear.*1 unmarked/.test(await txt('#tally')),'practice tally counts only scored opportunities');
+ const cardPath=path.join(path.dirname(dl),path.basename(VID,path.extname(VID))+'.practice.txt');
+ if(fs.existsSync(cardPath))fs.unlinkSync(cardPath);
+ await click('#card');await sleep(800);
+ const card=fs.readFileSync(cardPath,'utf8');
+ ok(card.includes('My first receive landed')&&card.includes('Point 1  1:40.00–1:49.00  Met cue')&&card.includes('Next session:'),'downloaded practice card contains cue, clip times and next-session tally');
+ await ev("window.prompt=()=> 'Different cue';window.confirm=()=>false");await click('#setcue');
+ ok((await txt('#cue'))==='My first receive landed'&&/1\/2 met/.test(await txt('#tally')),'declining cue replacement preserves observations');
+ await ev("window.confirm=()=>true");await click('#setcue');await click('#undobtn');
+ ok(/1\/2 met/.test(await txt('#tally')),'undo restores practice cue and marks');
+ fs.unlinkSync(dl);await click('#export');await sleep(800);
+ ok(JSON.parse(fs.readFileSync(dl,'utf8')).version===2,'session backup includes the practice card');
+ await click('#setcue');await pickj(dl);
+ ok((await txt('#cue'))==='My first receive landed'&&/1\/2 met/.test(await txt('#tally')),'practice observations return after session-file import');
  // corrupt storage
  await ev(`(()=>{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('pp-review-v1:'))localStorage.setItem(k,'{bad')}})()`);
  await send('Page.reload');await sleep(2000);await pick(VID);

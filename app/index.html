@@ -40,8 +40,12 @@ a.ts{color:#1d4ed8;text-decoration:underline;cursor:pointer;font-weight:600}pre{
   <label><input type="radio" name="pl" value="far"> far from camera</label>
   <div class="muted">Your own selection. Nothing verifies who is who. It only matters for the SIDE prompt, and switching sides hides side-specific responses written for the other side.</div></section>
  <section style="margin-top:14px"><h2>Points</h2><div id="list"></div>
-  <div class="row"><button id="export" disabled>Save session file (JSON)</button><button id="impbtn" disabled>Load session file</button><span class="muted">Session file has your points, statuses and pasted reviews. Unsent text you have not imported yet is browser-only autosave and is not in the file.</span><input type="file" id="impfile" accept=".json,application/json" style="display:none"></div><div class="row"><button id="undobtn" disabled>Undo last delete/reset/bounds change</button></div><div id="sessmsg"></div></section>
+  <div class="row"><button id="export" disabled>Save session file (JSON)</button><button id="impbtn" disabled>Load session file</button><span class="muted">Session file has your points, practice card, statuses and pasted reviews. Unsent text you have not imported yet is browser-only autosave and is not in the file.</span><input type="file" id="impfile" accept=".json,application/json" style="display:none"></div><div class="row"><button id="undobtn" disabled>Undo last delete, reset, import or edit</button></div><div id="sessmsg"></div></section>
  <section style="margin-top:14px" id="detail"><h2>Point review</h2><div class="muted">Select a point.</div></section>
+ <section style="margin-top:14px" id="practice" hidden><h2>Practice card</h2>
+  <p id="cue"></p><p id="tally" aria-live="polite"></p>
+  <div class="row"><button id="setcue">Set a practice cue</button><button id="card" hidden>Download practice card (.txt)</button></div>
+  <div id="practicemsg" role="status"></div></section>
 </div></main>
 <script src="core.js"></script><script src="prompt.js"></script>
 <script>
@@ -51,6 +55,20 @@ function snap(){undo.push(JSON.stringify(S));if(undo.length>10)undo.shift();}
 function guarded(id,action,doit){const l=C.lossOf(S,id,action);if(l&&!confirm(l+" Continue? (You can Undo afterwards.)"))return false;snap();doit();return true}
 const fmt=t=>{const m=Math.floor(t/60);return m+":"+(t%60).toFixed(1).padStart(4,"0")};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+$("setcue").onclick=()=>{
+ const cue=prompt("What will you count in your own play? For example: My first receive landed on the table.", S.practice?.cue || "");
+ if(cue===null || cue.trim()===S.practice?.cue)return;
+ try{
+  const card=C.newPracticeCard(cue);
+  if(S.practice && Object.keys(S.practice.marks).length && !confirm("Changing the cue clears all its point scores. Continue?"))return;
+  snap();S.practice=card;save();render();
+ }catch(x){msg("practicemsg",x.message,"err")}
+};
+$("card").onclick=()=>{
+ const a=document.createElement("a"), href=URL.createObjectURL(new Blob([C.practiceCard(S)],{type:"text/plain;charset=utf-8"}));
+ a.href=href;a.download=S.video.name.replace(/\.[^.]+$/,"")+".practice.txt";a.click();
+ setTimeout(()=>URL.revokeObjectURL(href),1000);
+};
 function save(){if(S){localStorage.setItem(KEY+C.fingerprint({...S.video}),JSON.stringify(S));}}
 function msg(el,t,cls){$(el).innerHTML=t?`<div class="msg ${cls}">${esc(t)}</div>`:""}
 function listSaved(){
@@ -81,14 +99,14 @@ $("add").onclick=()=>{
 document.querySelectorAll("input[name=pl]").forEach(r=>r.onchange=()=>{if(!S){r.checked=false;return}C.setPlayer(S,r.value);save();render()});
 $("export").onclick=()=>{
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([C.exportSession(S)],{type:"application/json"}));
- a.download=S.video.name.replace(/\.[^.]+$/,"")+".pp-session.json";a.click();msg("sessmsg","Saved a session file with "+S.points.length+" points. Contains statuses and pasted responses, no video.","info");
+ a.download=S.video.name.replace(/\.[^.]+$/,"")+".pp-session.json";a.click();msg("sessmsg","Saved a session file with "+S.points.length+" points. Includes any practice scores and pasted responses. Contains no video.","info");
 };
 $("undobtn").onclick=()=>{if(!undo.length)return;S=JSON.parse(undo.pop());if(sel&&!S.points.find(x=>x.id===sel))sel=null;save();render();msg("sessmsg","Undid the last change.","info")};
 $("impbtn").onclick=()=>$("impfile").click();
 $("impfile").onchange=async e=>{
  const f=e.target.files[0];e.target.value="";if(!f||!S)return;
  try{const ns=C.importSession(await f.text(),meta);
-  const hasDr=Object.keys(S.drafts||{}).length>0;if(S.points.length&&!confirm("Replace the "+S.points.length+" current points with "+ns.points.length+" points from the file?"+(hasDr?" Unsent response/failure text typed in this browser is NOT in the file and will be replaced (lost unless you press Undo right after).":"")))return msg("sessmsg","Import cancelled; nothing changed.","info");
+  const hasDr=Object.keys(S.drafts||{}).length>0;if((S.points.length||S.practice)&&!confirm("Replace the "+S.points.length+" current points with "+ns.points.length+" points from the file?"+(S.practice?" This replaces your current practice card.":"")+(hasDr?" Unsent response/failure text typed in this browser is NOT in the file and will be replaced (lost unless you press Undo right after).":"")))return msg("sessmsg","Import cancelled; nothing changed.","info");
   snap();S=ns;sel=null;save();render();msg("sessmsg","Loaded "+ns.points.length+" points from the session file (file name, size and duration matched).","info");
  }catch(x){msg("sessmsg",x.message,"err")}
 };
@@ -106,7 +124,13 @@ function playPoint(p,from){const v=$("v");v.currentTime=from??p.start;v.play();v
 function render(){
  listSaved();
  document.querySelectorAll("input[name=pl]").forEach(r=>r.checked=!!S&&S.player===r.value);
- $("undobtn").disabled=!undo.length;$("export").disabled=!S||!S.points.length;$("impbtn").disabled=!S;
+ $("undobtn").disabled=!undo.length;$("export").disabled=!S||(!S.points.length&&!S.practice);$("impbtn").disabled=!S;
+ $("practice").hidden=!S;$("practicemsg").textContent="";
+ if(S){
+  $("cue").textContent=S.practice?S.practice.cue:"Choose one observable cue to score while watching your own points.";
+  $("tally").textContent=S.practice?C.practiceSummary(S):"";
+  $("setcue").textContent=S.practice?"Change cue":"Set a practice cue";$("card").hidden=!S.practice;
+ }
  $("list").innerHTML=!S?'<div class="muted">No video loaded.</div>':!S.points.length?'<div class="muted">No points yet.</div>':"";
  if(S)S.points.forEach(p=>{const d=document.createElement("div");d.className="pt"+(p.id===sel?" sel":"");d.dataset.id=p.id;
   d.innerHTML=`<span>Point ${p.n}: ${fmt(p.start)} to ${fmt(p.end)}</span><span class="badge ${p.status}">${p.status.toUpperCase()}</span>`;
@@ -120,6 +144,9 @@ function renderDetail(){
  let h=`<h2>Point ${p.n} <span class="badge ${p.status}" id="dstatus">${p.status.toUpperCase()}</span></h2>
  <div class="row"><button id="pp">Play point</button><label>start <input type="number" id="es" step="0.1" value="${p.start}"></label>
  <label>end <input type="number" id="ee" step="0.1" value="${p.end}"></label><button id="eb">Save bounds</button><button id="del">Delete</button></div><div id="dmsg"></div>`;
+ if(S.practice){
+  h+=`<div class="row"><label>My score for “${esc(S.practice.cue)}” <select id="practice-mark"><option value="">Unmarked</option>${Object.entries(C.practiceLabels).map(([key,label])=>`<option value="${key}" ${S.practice.marks[p.id]===key?"selected":""}>${label}</option>`).join("")}</select></label></div>`;
+ }
  if(p.status==="draft"){const side=S.player;h+=`<p class="muted">Not analyzed. This app does not call a model. Export the clip, paste ONE prompt into a chat with the clip, then record which prompt you used.</p>
   <div class="row"><button id="cc">Copy ffmpeg cut command</button><button id="rec">Export clip file (records in real time)</button></div>
   <div class="row"><button id="cpn">Copy neutral prompt</button><button class="pri" id="sentn">I sent the NEUTRAL prompt</button></div>
@@ -136,6 +163,7 @@ function renderDetail(){
   h+=`<div class="row"><button id="rst">Discard response and reset</button></div>`;
  }
  el.innerHTML=h;
+ const mark=$("practice-mark");if(mark)mark.onchange=()=>{C.setPracticeMark(S,p.id,mark.value);save();$("tally").textContent=C.practiceSummary(S)};
  const rt=$("resp");if(rt)rt.oninput=()=>{C.setDraft(S,p.id,"resp",rt.value);save()};
  const ft=$("ftxt");if(ft)ft.oninput=()=>{C.setDraft(S,p.id,"fail",ft.value);save()};
  const on=(id,f)=>{const b=$(id);if(b)b.onclick=()=>{try{f();save();render()}catch(x){msg("dmsg",x.message,"err")}}};

@@ -32,3 +32,12 @@ Delete, Reset, and editing bounds of a point that has a response/failure/awaitin
 Export clip file produces a .webm that is VIDEO ONLY (no audio) re-recorded in real time by Chrome (VP9/VP8);
 it may not open in all players or upload sites, and is not frame-exact. Use the shown ffmpeg command for an exact mp4 cut.
 Keys: s start, e end, a add, space play/pause, left/right 1s (shift 0.1s), only when not typing in a field.
+
+To carry a measurable cue into your next session:
+- Choose "Set a practice cue" and describe one observable outcome, for example "My first receive landed."
+- Select and replay each marked point. Under "My score", record Met cue, Missed cue, Unclear, or No opportunity.
+  For a receive cue, a point where you served has no opportunity. Leave unwatched points unmarked.
+- "Download practice card (.txt)" saves your counts, the source timestamps and a blank tally for next time.
+  Use the same cue and point-selection rule each session. The rate covers only met and missed opportunities.
+- Save the session file to back up these observations. A session with a practice card uses file version 2.
+  This version of the app reads v1 and v2 backups. Earlier app versions can read v1 backups.

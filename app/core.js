@@ -31,7 +31,10 @@
     return p;
   }
   function find(s, id) { const p = s.points.find(x => x.id === id); if (!p) throw new Error("no such point " + id); return p; }
-  function deletePoint(s, id) { find(s, id); s.points = s.points.filter(p => p.id !== id); clearDrafts(s, id); }
+  function deletePoint(s, id) {
+    find(s, id); s.points = s.points.filter(p => p.id !== id); clearDrafts(s, id);
+    if (s.practice) delete s.practice.marks[id];
+  }
   function editBounds(s, id, start, end) {
     const p = find(s, id);
     const v = validateBounds(s.points, start, end, s.video.duration, id);
@@ -42,6 +45,7 @@
       discarded = p.status !== "draft";
       if (discarded) p.history.push("bounds edited: earlier " + p.status + " state discarded");
       p.start = start; p.end = end; p.status = "draft"; p.error = null; p.response = null; p.source = null; p.promptMode = null; p.promptText = null; p.analysisPlayer = null; clearDrafts(s, id);
+      if (s.practice) delete s.practice.marks[id];
       s.points.sort((a, b) => a.start - b.start);
     }
     return { discarded, warn: v.warn };
@@ -94,6 +98,7 @@
     if (p.status === "failed") bits.push("the recorded failure note");
     if (p.status === "awaiting") bits.push("the awaiting state (which prompt was sent)");
     if (getDraft(s, id, "resp") || getDraft(s, id, "fail")) bits.push("unsent text in the response/failure box");
+    if (action !== "reset" && s.practice && s.practice.marks[id]) bits.push("your practice score for this point");
     if (action === "delete") bits.push("the point itself");
     return bits.length ? "This will discard " + bits.join(", ") + "." : "";
   }
@@ -127,11 +132,57 @@
   function ffmpegCut(video, p) {
     return "ffmpeg -ss " + p.start.toFixed(2) + " -to " + p.end.toFixed(2) + ' -i "' + video.name + '" -c:v libx264 -an point-' + p.n + ".mp4";
   }
+
+  const practiceLabels = Object.freeze({met: "Met cue", missed: "Missed cue", unclear: "Unclear", ineligible: "No opportunity"});
+  function newPracticeCard(cue) {
+    cue = cue.trim();
+    if (!cue || cue.length > 200 || /[\r\n]/.test(cue)) throw new Error("Use a single line of 1–200 characters for the cue.");
+    return {cue, marks: {}};
+  }
+  function setPracticeMark(s, id, mark) {
+    find(s, id);
+    if (!s.practice) throw new Error("Set the practice cue first.");
+    if (mark === "") delete s.practice.marks[id];
+    else if (Object.hasOwn(practiceLabels, mark)) s.practice.marks[id] = mark;
+    else throw new Error("Unknown practice score.");
+  }
+  function validatePractice(practice, points) {
+    if (!practice || Object.keys(practice).some(k => k !== "cue" && k !== "marks") ||
+        typeof practice.cue !== "string" || !practice.cue.trim() || practice.cue.length > 200 ||
+        /[\r\n]/.test(practice.cue) || !practice.marks || typeof practice.marks !== "object" || Array.isArray(practice.marks))
+      throw new Error("Invalid practice card.");
+    const ids = new Set(points.map(p => p.id));
+    for (const [id, mark] of Object.entries(practice.marks)) {
+      if (!ids.has(id) || typeof mark !== "string" || !Object.hasOwn(practiceLabels, mark))
+        throw new Error("Invalid point or score on practice card.");
+    }
+  }
+  function practiceSummary(s) {
+    const counts = {met: 0, missed: 0, unclear: 0, ineligible: 0, unrated: 0};
+    for (const p of s.points) counts[s.practice.marks[p.id] || "unrated"]++;
+    const rated = counts.met + counts.missed;
+    const rate = rated ? counts.met + "/" + rated + " met (" + Math.round(100 * counts.met / rated) + "%)" : "No scored opportunities";
+    return rate + " · " + counts.unclear + " unclear · " + counts.ineligible + " with no opportunity · " + counts.unrated + " unmarked";
+  }
+  function practiceCard(s) {
+    const clock = t => {
+      const ticks = Math.round(t * 100);
+      return Math.floor(ticks / 6000) + ":" + ((ticks % 6000) / 100).toFixed(2).padStart(5, "0");
+    };
+    const lines = ["Table tennis practice card", s.video.name, "", "My cue: " + s.practice.cue,
+      "My observations: " + practiceSummary(s), "", "Points in the source video"];
+    for (const p of s.points) lines.push("Point " + p.n + "  " + clock(p.start) + "–" + clock(p.end) + "  " +
+      (practiceLabels[s.practice.marks[p.id]] || "Unmarked"));
+    lines.push("", "Next session: use the same cue and point-selection rule.", "Date: __________  Met: _____  Missed: _____  Unclear: _____  No opportunity: _____",
+      "Success rate = met / (met + missed).");
+    return lines.join("\n") + "\n";
+  }
   function load(raw) {
     if (!raw) return { session: null };
     try {
       const s = JSON.parse(raw);
       if (s.v !== 1 || !Array.isArray(s.points)) throw new Error("bad shape");
+      if ("practice" in s) validatePractice(s.practice, s.points);
       for (const p of s.points) {
         if (["draft", "awaiting", "failed", "completed"].indexOf(p.status) < 0) throw new Error("bad status");
         if (p.status === "completed" && !p.response) throw new Error("completed without response");
@@ -146,14 +197,15 @@
   // ---- full session export / strict import ----
   const POINT_KEYS = ["id","n","start","end","status","error","response","source","promptMode","promptText","analysisPlayer","history"];
   function exportSession(s) {
-    return JSON.stringify({ schema: "pp-session", version: 1, note: "Statuses and responses are user-recorded; responses are UNVERIFIED pasted text. Contains no video bytes.",
-      video: s.video, player: s.player, nextN: s.nextN, points: s.points }, null, 1);
+    return JSON.stringify({ schema: "pp-session", version: s.practice ? 2 : 1, note: "Statuses and responses are user-recorded; responses are UNVERIFIED pasted text. Contains no video bytes.",
+      video: s.video, player: s.player, nextN: s.nextN, points: s.points, practice: s.practice }, null, 1);
   }
   function importSession(raw, meta) {
     let o; try { o = JSON.parse(raw); } catch (e) { throw new Error("Not valid JSON."); }
     const bad = m => { throw new Error("Import rejected: " + m); };
-    if (!o || o.schema !== "pp-session" || o.version !== 1) bad("not a pp-session v1 file.");
+    if (!o || o.schema !== "pp-session" || ![1, 2].includes(o.version)) bad("not a pp-session v1 or v2 file.");
     const top = ["schema","version","note","video","player","nextN","points"];
+    if (o.version === 2) top.push("practice");
     for (const k of Object.keys(o)) if (top.indexOf(k) < 0) bad("unknown field " + k + ".");
     const v = o.video || {};
     if (v.name !== meta.name) bad("file name differs (session " + v.name + ", selected " + meta.name + ").");
@@ -180,10 +232,14 @@
     });
     const sess = { v: 1, video: { name: meta.name, size: meta.size, lastModified: meta.lastModified, duration: meta.duration },
       player: o.player, nextN: o.nextN, points: o.points };
+    if (o.version === 2) {
+      if (!o.practice) bad("missing practice card.");
+      sess.practice = o.practice;
+    }
     const chk = load(JSON.stringify(sess)); if (!chk.session) bad(chk.warning);
     return sess;
   }
-  const api = { setDraft, getDraft, clearDrafts, lossOf, buildPrompt, exportSession, importSession, fingerprint, validateBounds, newSession, addPoint, deletePoint, editBounds, setPlayer, markSent, markFailed,
+  const api = { newPracticeCard, setPracticeMark, practiceLabels, practiceSummary, practiceCard, setDraft, getDraft, clearDrafts, lossOf, buildPrompt, exportSession, importSession, fingerprint, validateBounds, newSession, addPoint, deletePoint, editBounds, setPlayer, markSent, markFailed,
     importResponse, resetPoint, reviewFor, parseTimestamps, seekTarget, ffmpegCut, load, PASTED_LABEL, MIN_LEN };
   if (typeof module !== "undefined") module.exports = api; else root.PPCore = api;
 })(this);

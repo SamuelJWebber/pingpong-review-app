@@ -1,0 +1,80 @@
+{
+ "schema": "pp-session",
+ "version": 2,
+ "note": "Statuses and responses are user-recorded; responses are UNVERIFIED pasted text. Contains no video bytes.",
+ "video": {
+  "name": "practice-demo.mp4",
+  "size": 19093,
+  "lastModified": 0,
+  "duration": 8
+ },
+ "player": null,
+ "nextN": 5,
+ "points": [
+  {
+   "id": "pt1",
+   "n": 1,
+   "start": 0,
+   "end": 2,
+   "status": "draft",
+   "error": null,
+   "response": null,
+   "source": null,
+   "promptMode": null,
+   "promptText": null,
+   "analysisPlayer": null,
+   "history": []
+  },
+  {
+   "id": "pt2",
+   "n": 2,
+   "start": 2,
+   "end": 4,
+   "status": "draft",
+   "error": null,
+   "response": null,
+   "source": null,
+   "promptMode": null,
+   "promptText": null,
+   "analysisPlayer": null,
+   "history": []
+  },
+  {
+   "id": "pt3",
+   "n": 3,
+   "start": 4,
+   "end": 6,
+   "status": "draft",
+   "error": null,
+   "response": null,
+   "source": null,
+   "promptMode": null,
+   "promptText": null,
+   "analysisPlayer": null,
+   "history": []
+  },
+  {
+   "id": "pt4",
+   "n": 4,
+   "start": 6,
+   "end": 8,
+   "status": "draft",
+   "error": null,
+   "response": null,
+   "source": null,
+   "promptMode": null,
+   "promptText": null,
+   "analysisPlayer": null,
+   "history": []
+  }
+ ],
+ "practice": {
+  "cue": "Demo cue met during the marked interval",
+  "marks": {
+   "pt1": "met",
+   "pt2": "missed",
+   "pt3": "unclear",
+   "pt4": "ineligible"
+  }
+ }
+}

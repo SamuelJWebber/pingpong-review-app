@@ -50,17 +50,18 @@ PYTHONPATH=. python3 -m ppperf.coach --games 'AABBAABBAABAAABAA,A;BBBBBBBBBBB,B'
 ## Reproducing the tests (clean checkout)
 ```
 python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
-PYTHONPATH=. python3 -m pytest tests -q     # expected: 79 passed, 16 skipped
-node --test jstests/core.test.js            # Node 22+; expected: 18 pass
+PYTHONPATH=. python3 -m pytest tests -q     # expected: 80 passed, 16 skipped
+node --test jstests/core.test.js            # Node 22+; expected: 22 pass
 sh scripts/make_synthetic_videos.sh /tmp/pp-syn   # needs ffmpeg
-node scripts/e2e_app.js /tmp/pp-syn/main.mp4 /tmp/pp-syn/other.mp4 /tmp/pp-out   # needs Google Chrome; ~2 min; expected: 69 PASS, ALL PASSED
+node scripts/e2e_app.js /tmp/pp-syn/main.mp4 /tmp/pp-syn/other.mp4 /tmp/pp-out   # needs Google Chrome; ~2 min; expected: 75 PASS, ALL PASSED
 ```
 The 16 skips need withheld fixtures (PingPod replay page, rating-site data, scoreboard frame crops). What these tests cover: parsers, score/point logic, the review app's mechanics (marking, status, undo, session files, prompt text, unverified labels). The e2e runs on synthetic test-pattern video, so it checks the app UI only. Nothing here validates a vision model, coaching quality or point-winner detection; no model output is bundled as evidence. Findings from real footage are in docs/ as tentative notes, with the footage withheld.
 
 Integration notes and their verification status are in `docs/`.
 
 ## Local review app (app/index.html)
-Open in Chrome. No backend, no model calls. Choose video, mark points, pick near/far (user claim), record status by hand
+Open in Chrome. Use the practice card to score one observable cue across marked points and download a timestamped tally for the next session. [Try the saved practice card](examples/practice-card/) with its eight-second synthetic clip.
+No backend, no model calls. Choose video, mark points, pick near/far (user claim), record status by hand
 (draft/awaiting/failed/completed), paste a response (labelled USER-PASTED, UNVERIFIED). Tests: `node --test jstests/core.test.js`,
 `node scripts/e2e_app.js VIDEO OTHER_VIDEO OUTDIR` (real headless Chrome). Limits: docs/app-limits.md. User guide: app/README.txt.
 
