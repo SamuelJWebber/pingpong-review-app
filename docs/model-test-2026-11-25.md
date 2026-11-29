@@ -4,8 +4,7 @@ First real inference test of the user's existing-model-first product thesis:
 a commodity multimodal model reviewing PingPod replay clips. Ran on
 the user's own signed-in gemini.google.com account (Pro tier). No new
 account, no signup, no spend. Footage: the authorized PUBLIC sample
-replay (East 86th, 2024-07-29). Chat (private to the user's account):
-https://gemini.google.com/app/ee977a04418a9c3b
+replay (East 86th, 2024-07-29). Chat: private chat.
 
 ALL MODEL OUTPUT BELOW IS UNVALIDATED: two clips, one model ("Neon"),
 no coach ground truth. It is evidence about feasibility, not accuracy.
