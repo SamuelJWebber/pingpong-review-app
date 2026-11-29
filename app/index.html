@@ -1,174 +1,128 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pingpong point review (local)</title>
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ping Pong Point Review</title>
 <style>
-*{box-sizing:border-box}body{font:15px/1.4 system-ui,sans-serif;margin:0;background:#f4f5f7;color:#16191d}
-header{background:#14213d;color:#fff;padding:10px 16px}header h1{font-size:17px;margin:0}header small{opacity:.8}
-main>div{min-width:0}main{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px;padding:14px;max-width:1300px;margin:auto}
-@media(max-width:800px){main{grid-template-columns:1fr}}
-section{min-width:0;overflow-wrap:anywhere;background:#fff;border:1px solid #d9dde3;border-radius:8px;padding:12px}
-h2{font-size:15px;margin:0 0 8px}video{width:100%;background:#000;border-radius:6px;max-height:50vh}
-button{font:inherit;padding:5px 10px;border:1px solid #9aa3af;background:#fff;border-radius:6px;cursor:pointer}
-button.pri{background:#1d4ed8;color:#fff;border-color:#1d4ed8}button:disabled{opacity:.45;cursor:not-allowed}
-input[type=number]{width:90px;font:inherit;padding:4px}textarea{width:100%;font:13px/1.4 monospace;min-height:90px}
+:root{
+  /* Layout: one column on a phone. From 960px the video and marking tools stay pinned on the left and the review panels scroll on the right. */
+  --paper:#f2f4f8; --card:#ffffff; --ink:#152033; --muted:#566275; --line:#d3dae6;
+  --head:#14213d; --head-ink:#ffffff; --accent:#1a4fd0; --accent-ink:#ffffff; --sel:#e9efff;
+  --good:#16794a; --warn:#7a5200; --warn-bg:#fff2cf; --bad:#a51d1d; --bad-bg:#fde6e6; --info:#173f85; --info-bg:#e5edfc;
+  --chip:#5d6878; --sug:#6b3fb3;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#0f141d; --card:#182030; --ink:#e7ecf5; --muted:#a3aec0; --line:#313c50;
+  --head:#0b1020; --head-ink:#f2f5fb; --accent:#7ea2ff; --accent-ink:#0b1020; --sel:#22304f;
+  --good:#5fd39a; --warn:#f0c463; --warn-bg:#3b2f10; --bad:#ff9a9a; --bad-bg:#471c1c; --info:#b7ccff; --info-bg:#1c2b4c;
+  --chip:#7d8aa0; --sug:#8f6fd6; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#0f141d; --card:#182030; --ink:#e7ecf5; --muted:#a3aec0; --line:#313c50;
+  --head:#0b1020; --head-ink:#f2f5fb; --accent:#7ea2ff; --accent-ink:#0b1020; --sel:#22304f;
+  --good:#5fd39a; --warn:#f0c463; --warn-bg:#3b2f10; --bad:#ff9a9a; --bad-bg:#471c1c; --info:#b7ccff; --info-bg:#1c2b4c;
+  --chip:#7d8aa0; --sug:#8f6fd6; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:15px/1.45 var(--font);background:var(--paper);color:var(--ink);overflow-wrap:anywhere}
+header{background:var(--head);color:var(--head-ink);padding:14px 16px}
+header h1{font-size:19px;margin:0;letter-spacing:.01em;text-wrap:balance}
+header p{margin:4px 0 0;font-size:13.5px;opacity:.85;max-width:70ch}
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:14px 16px 40px;max-width:1320px;margin:auto}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+@media(min-width:960px){main{grid-template-columns:minmax(0,11fr) minmax(0,9fr)}.col.pin{position:sticky;top:10px;align-self:start}}
+/* On a phone the player stays at the top of the screen while the review scrolls under it, so a tapped time can be watched without scrolling back. */
+@media(max-width:959px){.col{display:contents}#player{position:sticky;top:0;z-index:5;padding:6px;border-radius:0 0 10px 10px;box-shadow:0 6px 14px rgba(8,12,20,.18)}#player video{max-height:34vh}}
+#player[hidden]{display:none}
+section{min-width:0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:13px 14px}
+h2{font-size:15.5px;margin:0 0 8px;text-wrap:balance}
+h3{font-size:14.5px;margin:12px 0 4px}
+video{width:100%;background:#000;border-radius:6px;max-height:52vh;display:block}
+button{font:inherit;color:var(--ink);padding:7px 11px;border:1px solid var(--chip);background:var(--card);border-radius:7px;cursor:pointer;min-height:36px}
+button.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,.pt:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+input[type=number]{width:92px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--chip);border-radius:6px;padding:6px 7px}
+input[type=radio],input[type=file]{border:0;padding:0}
+input[type=file]{max-width:100%}
+textarea{width:100%;font:13px/1.4 var(--mono);min-height:92px}
+label{display:inline-flex;gap:6px;align-items:center}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
-.badge{font-size:12px;font-weight:600;padding:1px 8px;border-radius:10px;color:#fff}
-.draft{background:#6b7280}.awaiting{background:#b45309}.failed{background:#b91c1c}.completed{background:#15803d}
-.pt{display:flex;justify-content:space-between;gap:8px;padding:6px 8px;border:1px solid #d9dde3;border-radius:6px;margin:4px 0;cursor:pointer}
-.pt.sel{border-color:#1d4ed8;background:#eef3ff}.msg{padding:6px 8px;border-radius:6px;margin:6px 0}
-.err{background:#fde8e8;color:#8a1111}.warn{background:#fff4d6;color:#6a4b00}.info{background:#e8f0fe;color:#17407f}
-.tag{font-size:12px;background:#fff4d6;border:1px solid #e0b84c;padding:3px 6px;border-radius:4px;display:inline-block}
-a.ts{color:#1d4ed8;text-decoration:underline;cursor:pointer;font-weight:600}pre{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;font:13px/1.45 system-ui;margin:0}
-.muted{color:#5b6572;font-size:13px}
+.field{display:flex;flex-direction:column;gap:3px;align-items:stretch;margin:8px 0}
+.field input,.field select{width:100%}
+.badge{font-size:11.5px;font-weight:700;letter-spacing:.03em;padding:2px 8px;border-radius:10px;color:#fff;white-space:nowrap}
+.draft{background:#5d6878}.awaiting{background:#a05f00}.failed{background:#b32626}.completed{background:#17794a}.suggested{background:var(--sug)}.working{background:#1a4fd0}
+.pt{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 9px;border:1px solid var(--line);border-radius:7px;margin:5px 0;cursor:pointer;font-variant-numeric:tabular-nums}
+.pt.sel{border-color:var(--accent);background:var(--sel)}
+.msg{padding:7px 9px;border-radius:7px;margin:6px 0}
+.err{background:var(--bad-bg);color:var(--bad)}.warn{background:var(--warn-bg);color:var(--warn)}.info{background:var(--info-bg);color:var(--info)}
+.tag{font-size:12px;background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn);padding:3px 7px;border-radius:5px;display:inline-block}
+a.ts{color:var(--accent);text-decoration:underline;cursor:pointer;font-weight:600;font-variant-numeric:tabular-nums}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;font:13px/1.45 var(--font);margin:0}
+.muted{color:var(--muted);font-size:13px}
+.chip{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:1px 6px;border-radius:4px;border:1px solid currentColor;white-space:nowrap}
+.chip.seen{color:var(--good)}.chip.inferred{color:var(--muted)}.chip.fault{color:var(--bad)}.chip.good{color:var(--good)}
+ul.plain{list-style:none;margin:6px 0;padding:0;display:flex;flex-direction:column;gap:7px}
+ul.plain li{display:block}
+.obs{border-left:4px solid var(--line);padding:2px 0 2px 9px}
+.obs.fault{border-color:var(--bad)}.obs.good{border-color:var(--good)}
+.fix{border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:8px;padding:9px 11px;margin:9px 0}
+.fix h3{margin:0 0 3px;font-size:15px}
+.kv{margin:3px 0}
+details{margin:8px 0}summary{cursor:pointer;font-weight:600;padding:3px 0}
+.sheets{display:flex;flex-direction:column;gap:6px;margin-top:6px}.sheets img{max-width:100%;border-radius:5px;border:1px solid var(--line)}
+#busy{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--info-bg);color:var(--info);border-radius:7px;padding:7px 9px;margin:8px 0}
+#busy[hidden]{display:none}
+.example{border:2px dashed var(--line)}
+dialog{border:1px solid var(--line);border-radius:10px;padding:16px;max-width:min(520px,92vw);width:100%;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(8,12,20,.55)}
+dialog p{margin:0 0 10px;white-space:pre-wrap}
+dialog input[type=text],dialog textarea{width:100%}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 </style></head><body>
-<header><h1>Pingpong point review <small>local only. No upload, no backend, no model calls from this page.</small></h1></header>
+<header><h1>Ping pong point review</h1>
+<p>Mark points in your own video, get each one reviewed from still frames, and leave with a short practice plan. The video stays on this device.</p></header>
 <main>
-<div>
+<div class="col pin">
  <section><h2>1. Choose a video from this device</h2>
   <input type="file" id="file" accept="video/*"><div id="fileinfo" class="muted">No file selected.</div>
-  <div id="saved" class="muted"></div></section>
- <section style="margin-top:14px"><h2>2. Mark a complete point (serve to decided)</h2>
-  <video id="v" controls playsinline></video>
+  <div id="saved" class="muted"></div><div id="storemsg"></div></section>
+ <section id="player" hidden aria-label="Video player"><video id="v" controls playsinline></video>
+  <div id="busy" hidden role="status"><span id="busytext"></span><button id="cancel">Stop</button></div></section>
+ <section><h2>2. Mark each point, from serve to decided</h2>
   <div class="row"><button id="setS">Set start = now</button><label>start <input type="number" id="s" step="0.1" min="0"></label>
    <button id="setE">Set end = now</button><label>end <input type="number" id="e" step="0.1" min="0"></label>
    <button class="pri" id="add">Add point</button></div>
   <div id="markmsg"></div>
-  <div class="muted">Keys (when not typing): s start, e end, a add point, space play/pause, left/right 1s (shift 0.1s). Keep the scoreboard update for THIS point outside the clip: scoreboards flip after the previous point.</div></section>
+  <div class="row"><button id="suggest">Suggest points from motion</button>
+   <label>Sensitivity <select id="sens"><option value="low">Low</option><option value="normal" selected>Normal</option><option value="high">High</option></select></label></div>
+  <div class="muted">A suggestion marks a stretch where something moved. It often runs on into the walk to pick up the ball, so trim it before you confirm it. Keys when not typing: s start, e end, a add, space play or pause, left and right 1 s (with shift 0.1 s). Keep the scoreboard change for a point outside its clip: scoreboards flip after the point before.</div></section>
 </div>
-<div>
+<div class="col">
  <section><h2>3. Which player are you?</h2>
-  <label><input type="radio" name="pl" value="near"> near camera</label>
-  <label><input type="radio" name="pl" value="far"> far from camera</label>
-  <div class="muted">Your own selection. Nothing verifies who is who. It only matters for the SIDE prompt, and switching sides hides side-specific responses written for the other side.</div></section>
- <section style="margin-top:14px"><h2>Points</h2><div id="list"></div>
-  <div class="row"><button id="export" disabled>Save session file (JSON)</button><button id="impbtn" disabled>Load session file</button><span class="muted">Session file has your points, statuses and pasted reviews. Unsent text you have not imported yet is browser-only autosave and is not in the file.</span><input type="file" id="impfile" accept=".json,application/json" style="display:none"></div><div class="row"><button id="undobtn" disabled>Undo last delete/reset/bounds change</button></div><div id="sessmsg"></div></section>
- <section style="margin-top:14px" id="detail"><h2>Point review</h2><div class="muted">Select a point.</div></section>
+  <div class="row"><label><input type="radio" name="pl" value="near"> near the camera</label>
+  <label><input type="radio" name="pl" value="far"> far from the camera</label></div>
+  <div class="row"><label>Playing hand <select id="hand"><option value="">not set</option><option value="right">right</option><option value="left">left</option></select></label>
+  <label>Level <select id="level"><option value="">not set</option><option value="beginner">beginner</option><option value="intermediate">intermediate</option><option value="advanced">advanced</option></select></label></div>
+  <div class="muted">Your own selection. Nothing checks who is who. The practice plan is built for the player you pick, and a by-hand response written for one side is hidden when you switch to the other.</div></section>
+ <section><h2>Points</h2><div id="list"></div>
+  <div class="row"><button class="pri" id="analyzeall" disabled>Review all confirmed points</button><span class="muted" id="modelline"></span></div>
+  <div id="batchmsg"></div>
+  <div class="row"><button id="export" disabled>Save session file (JSON)</button><button id="impbtn" disabled>Load session file</button><button id="report" disabled>Save report (.md)</button><input type="file" id="impfile" accept=".json,application/json" style="display:none"></div>
+  <div class="muted">The session file holds your points, practice card, statuses, model reviews and pasted responses. It holds no video, no frames and no key. Text you typed but have not imported is kept in this browser only.</div>
+  <div class="row"><button id="undobtn" disabled>Undo last delete, reset, import or edit</button></div><div id="sessmsg"></div></section>
+ <section id="detail"><h2>Point review</h2><div class="muted">Select a point.</div></section>
+ <section id="plan" hidden><h2>Practice plan</h2><div id="planbody"></div></section>
+ <section id="practice" hidden><h2>Practice card</h2>
+  <p id="cue"></p><p id="tally" aria-live="polite"></p>
+  <div class="row"><button id="setcue">Set a practice cue</button><button id="card" hidden>Download practice card (.txt)</button></div>
+  <div id="practicemsg" role="status"></div></section>
+ <section id="model"><h2>Model connection</h2><div id="modelbody"></div></section>
+ <section id="example" class="example"><h2>What a finished review looks like</h2><div id="examplebody"></div></section>
 </div></main>
-<script src="core.js"></script><script src="prompt.js"></script>
-<script>
-const C=PPCore,$=id=>document.getElementById(id),KEY="pp-review-v1:";
-let S=null,sel=null,url=null,meta=null,undo=[];
-function snap(){undo.push(JSON.stringify(S));if(undo.length>10)undo.shift();}
-function guarded(id,action,doit){const l=C.lossOf(S,id,action);if(l&&!confirm(l+" Continue? (You can Undo afterwards.)"))return false;snap();doit();return true}
-const fmt=t=>{const m=Math.floor(t/60);return m+":"+(t%60).toFixed(1).padStart(4,"0")};
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-function save(){if(S){localStorage.setItem(KEY+C.fingerprint({...S.video}),JSON.stringify(S));}}
-function msg(el,t,cls){$(el).innerHTML=t?`<div class="msg ${cls}">${esc(t)}</div>`:""}
-function listSaved(){
- const out=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(KEY)){const r=C.load(localStorage.getItem(k));if(r.session)out.push(r.session);}}
- $("saved").innerHTML=out.length&&!S?"Saved sessions (reselect the same file to reopen): "+out.map(s=>`${esc(s.video.name)} (${s.points.length} points)`).join("; "):"";
-}
-$("file").onchange=async e=>{
- const f=e.target.files[0];if(!f)return;
- if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);S=null;sel=null;undo=[];render();
- $("v").src=url;$("fileinfo").textContent="Loading "+f.name+" ...";
- await new Promise(r=>{$("v").onloadedmetadata=r;$("v").onerror=r});
- const d=$("v").duration;
- if(!isFinite(d)){$("fileinfo").innerHTML='<div class="msg err">This browser could not read that video (unsupported codec?). No session was created.</div>';return;}
- meta={name:f.name,size:f.size,lastModified:f.lastModified,duration:d};
- const raw=localStorage.getItem(KEY+C.fingerprint(meta));const r=C.load(raw);
- S=r.session||C.newSession(meta);
- $("fileinfo").innerHTML=esc(f.name)+" | "+(f.size/1e6).toFixed(1)+" MB | "+fmt(d)+(r.session?` | <b>restored ${S.points.length} saved points</b> (matched by name, size, modified time, duration)`:" | new session")+(r.warning?`<div class="msg warn">${esc(r.warning)}</div>`:"");
- render();
-};
-$("setS").onclick=()=>{$("s").value=$("v").currentTime.toFixed(2)};
-$("setE").onclick=()=>{$("e").value=$("v").currentTime.toFixed(2)};
-$("add").onclick=()=>{
- if(!S)return msg("markmsg","Choose a video first.","err");
- try{const w=C.validateBounds(S.points,parseFloat($("s").value),parseFloat($("e").value),S.video.duration);
-  const p=C.addPoint(S,parseFloat($("s").value),parseFloat($("e").value));sel=p.id;save();render();
-  msg("markmsg","Added point "+p.n+(w.warn?" ("+w.warn+")":""),w.warn?"warn":"info");}catch(x){msg("markmsg",x.message,"err")}
-};
-document.querySelectorAll("input[name=pl]").forEach(r=>r.onchange=()=>{if(!S){r.checked=false;return}C.setPlayer(S,r.value);save();render()});
-$("export").onclick=()=>{
- const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([C.exportSession(S)],{type:"application/json"}));
- a.download=S.video.name.replace(/\.[^.]+$/,"")+".pp-session.json";a.click();msg("sessmsg","Saved a session file with "+S.points.length+" points. Contains statuses and pasted responses, no video.","info");
-};
-$("undobtn").onclick=()=>{if(!undo.length)return;S=JSON.parse(undo.pop());if(sel&&!S.points.find(x=>x.id===sel))sel=null;save();render();msg("sessmsg","Undid the last change.","info")};
-$("impbtn").onclick=()=>$("impfile").click();
-$("impfile").onchange=async e=>{
- const f=e.target.files[0];e.target.value="";if(!f||!S)return;
- try{const ns=C.importSession(await f.text(),meta);
-  const hasDr=Object.keys(S.drafts||{}).length>0;if(S.points.length&&!confirm("Replace the "+S.points.length+" current points with "+ns.points.length+" points from the file?"+(hasDr?" Unsent response/failure text typed in this browser is NOT in the file and will be replaced (lost unless you press Undo right after).":"")))return msg("sessmsg","Import cancelled; nothing changed.","info");
-  snap();S=ns;sel=null;save();render();msg("sessmsg","Loaded "+ns.points.length+" points from the session file (file name, size and duration matched).","info");
- }catch(x){msg("sessmsg",x.message,"err")}
-};
-document.addEventListener("keydown",e=>{
- if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
- const v=$("v"),k=e.key,tg=e.target.tagName;
- if((tg==="BUTTON"||tg==="A"||tg==="SUMMARY")&&(k===" "||k==="Enter"))return;
- if(tg==="VIDEO"&&(k===" "||k==="ArrowLeft"||k==="ArrowRight"))return;
- if(k==="s")$("setS").click();else if(k==="e")$("setE").click();else if(k==="a")$("add").click();
- else if(k==="ArrowLeft"){v.currentTime=Math.max(0,v.currentTime-(e.shiftKey?0.1:1));e.preventDefault()}
- else if(k==="ArrowRight"){v.currentTime=Math.min(v.duration||0,v.currentTime+(e.shiftKey?0.1:1));e.preventDefault()}
- else if(k===" "){v.paused?v.play():v.pause();e.preventDefault()}
-});
-function playPoint(p,from){const v=$("v");v.currentTime=from??p.start;v.play();v.ontimeupdate=()=>{if(v.currentTime>=p.end){v.pause();v.ontimeupdate=null}}}
-function render(){
- listSaved();
- document.querySelectorAll("input[name=pl]").forEach(r=>r.checked=!!S&&S.player===r.value);
- $("undobtn").disabled=!undo.length;$("export").disabled=!S||!S.points.length;$("impbtn").disabled=!S;
- $("list").innerHTML=!S?'<div class="muted">No video loaded.</div>':!S.points.length?'<div class="muted">No points yet.</div>':"";
- if(S)S.points.forEach(p=>{const d=document.createElement("div");d.className="pt"+(p.id===sel?" sel":"");d.dataset.id=p.id;
-  d.innerHTML=`<span>Point ${p.n}: ${fmt(p.start)} to ${fmt(p.end)}</span><span class="badge ${p.status}">${p.status.toUpperCase()}</span>`;
-  d.onclick=()=>{sel=p.id;render();playPoint(p)};$("list").appendChild(d)});
- renderDetail();
-}
-function renderDetail(){
- const el=$("detail");const p=S&&S.points.find(x=>x.id===sel);
- if(!p){el.innerHTML='<h2>Point review</h2><div class="muted">Select a point.</div>';return}
- const rv=C.reviewFor(S,p);
- let h=`<h2>Point ${p.n} <span class="badge ${p.status}" id="dstatus">${p.status.toUpperCase()}</span></h2>
- <div class="row"><button id="pp">Play point</button><label>start <input type="number" id="es" step="0.1" value="${p.start}"></label>
- <label>end <input type="number" id="ee" step="0.1" value="${p.end}"></label><button id="eb">Save bounds</button><button id="del">Delete</button></div><div id="dmsg"></div>`;
- if(p.status==="draft"){const side=S.player;h+=`<p class="muted">Not analyzed. This app does not call a model. Export the clip, paste ONE prompt into a chat with the clip, then record which prompt you used.</p>
-  <div class="row"><button id="cc">Copy ffmpeg cut command</button><button id="rec">Export clip file (records in real time)</button></div>
-  <div class="row"><button id="cpn">Copy neutral prompt</button><button class="pri" id="sentn">I sent the NEUTRAL prompt</button></div>
-  <div class="muted">Neutral: names no player. The response is clip-level, never player-specific advice.</div>
-  <div class="row"><button id="cps" ${side?"":"disabled"}>Copy prompt for ${side||"selected"} side</button><button class="pri" id="sents" ${side?"":"disabled"}>I sent the ${side||"selected"}-SIDE prompt</button></div>
-  <div class="muted">Side: the prompt explicitly asks for coaching of the ${side||"near/far"} player. ${side?"":"Select a player first. "}Which person that is stays unverified.</div>`;}
- if(p.status==="awaiting")h+=`<div class="msg warn"><b>PENDING.</b> Waiting for you to paste a response. No review exists yet. Prompt used: ${p.promptMode==="side"?"SIDE ("+esc(p.analysisPlayer)+")":"NEUTRAL"}. The response will be bound to that prompt.</div>
-  <textarea id="resp" placeholder="Paste the model's full response here">${esc(C.getDraft(S,p.id,"resp"))}</textarea><div class="row"><button class="pri" id="imp">Import pasted response</button></div>
-  <div class="row"><input id="ftxt" value="${esc(C.getDraft(S,p.id,"fail"))}" style="flex:1;font:inherit;padding:4px" placeholder="What did the provider show? (e.g. generic error, stalled)"><button id="fail">Record failure</button></div>`;
- if(p.status==="failed")h+=`<div class="msg err" id="failbox"><b>FAILED.</b> ${esc(p.error)}<br>No review exists for this point. Nothing here comes from another point or an earlier run.</div><div class="row"><button id="rst">Reset to draft</button></div>`;
- if(p.status==="completed"){
-  if(rv.kind==="abstain")h+=`<div class="msg warn" id="abstain"><b>NO ADVICE SHOWN.</b> ${esc(rv.reason)}</div>`;
-  else{h+=`<div class="tag" id="srctag">${esc(rv.source)}</div><div class="msg info" id="scope">${esc(rv.note)}</div><p class="muted">Model output, not coach truth, no claims verified. Timestamps are assumed relative to the clip start; click to seek.</p><pre id="resptxt">${linkify(rv.text,p)}</pre>`;}
-  h+=`<div class="row"><button id="rst">Discard response and reset</button></div>`;
- }
- el.innerHTML=h;
- const rt=$("resp");if(rt)rt.oninput=()=>{C.setDraft(S,p.id,"resp",rt.value);save()};
- const ft=$("ftxt");if(ft)ft.oninput=()=>{C.setDraft(S,p.id,"fail",ft.value);save()};
- const on=(id,f)=>{const b=$(id);if(b)b.onclick=()=>{try{f();save();render()}catch(x){msg("dmsg",x.message,"err")}}};
- on("pp",()=>{playPoint(p)});$("pp").onclick=()=>playPoint(p);
- $("del").onclick=()=>{try{if(guarded(p.id,"delete",()=>{C.deletePoint(S,p.id);sel=null})){save();render();msg("sessmsg","Point deleted. Undo is available.","info")}}catch(x){msg("dmsg",x.message,"err")}};
- const eb=$("eb");eb.onclick=()=>{try{const ns=parseFloat($("es").value),ne=parseFloat($("ee").value);const chg=Math.abs(ns-p.start)>0.01||Math.abs(ne-p.end)>0.01;if(chg&&!guarded(p.id,"edit",()=>{}))return;const r=C.editBounds(S,p.id,ns,ne);save();render();if(r.discarded)msg("dmsg","Bounds changed: the earlier state and response were discarded because they no longer match this clip.","warn")}catch(x){msg("dmsg",x.message,"err")}};
- on("sentn",()=>C.markSent(S,p.id,"neutral",PP_PROMPT));on("sents",()=>C.markSent(S,p.id,"side",PP_PROMPT));
- on("imp",()=>C.importResponse(S,p.id,$("resp").value));
- on("fail",()=>C.markFailed(S,p.id,$("ftxt").value));
- const rs=$("rst");if(rs)rs.onclick=()=>{try{if(guarded(p.id,"reset",()=>C.resetPoint(S,p.id))){save();render();msg("sessmsg","Point reset. Undo is available.","info")}}catch(x){msg("dmsg",x.message,"err")}};
- const cp=(id,t)=>{const b=$(id);if(b)b.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>msg("dmsg","Copied.","info"),()=>msg("dmsg","Clipboard blocked; select text manually.","warn"))}};
- const rb=$("rec");if(rb)rb.onclick=()=>exportClip(p);
- cp("cpn",PP_PROMPT);if(S.player)cp("cps",C.buildPrompt(PP_PROMPT,"side",S.player));cp("cc",C.ffmpegCut(S.video,p));
- el.querySelectorAll("a.ts").forEach(a=>a.onclick=()=>{playPoint(p,parseFloat(a.dataset.t))});
-}
-window.lastClip=null;
-async function exportClip(p){
- const v=$("v");if(!v.captureStream||!window.MediaRecorder)return msg("dmsg","This browser cannot record clips; use the ffmpeg command.","err");
- msg("dmsg","Recording "+(p.end-p.start).toFixed(1)+"s of playback ... keep this tab open.","info");
- v.muted=true;v.currentTime=p.start;await new Promise(r=>v.onseeked=r);
- const rec=new MediaRecorder(new MediaStream(v.captureStream().getVideoTracks()),{mimeType:MediaRecorder.isTypeSupported("video/webm;codecs=vp9")?"video/webm;codecs=vp9":"video/webm"});
- const ch=[];rec.ondataavailable=e=>e.data.size&&ch.push(e.data);
- const done=new Promise(r=>rec.onstop=r);rec.start();await v.play();
- await new Promise(r=>{v.ontimeupdate=()=>{if(v.currentTime>=p.end){v.pause();v.ontimeupdate=null;r()}}});
- rec.stop();await done;const b=new Blob(ch,{type:"video/webm"});window.lastClip={size:b.size,point:p.n,start:p.start,end:p.end};
- if(!b.size)return msg("dmsg","Recording produced no data.","err");
- const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="point-"+p.n+".webm";a.click();
- msg("dmsg","Exported point-"+p.n+".webm ("+(b.size/1e6).toFixed(2)+" MB). Video only (no audio), a real-time re-encode of playback, quality not guaranteed.","info");
-}
-function linkify(text,p){
- let out="",i=0;for(const t of C.parseTimestamps(text)){out+=esc(text.slice(i,t.index));const lab=esc(text.substr(t.index,t.length));const s=C.seekTarget(p,t.seconds);
-  out+=s.ok?`<a class="ts" data-t="${s.abs}" title="seek to ${fmt(s.abs)} in the video">${lab}</a>`:`<span title="beyond this clip's length" style="color:#8a1111">${lab}</span>`;i=t.index+t.length}
- return out+esc(text.slice(i));
-}
-render();
-</script></body></html>
+<dialog id="dlg" aria-labelledby="dlg-text"><p id="dlg-text"></p>
+ <input type="text" id="dlg-input" hidden><textarea id="dlg-copy" readonly hidden rows="8"></textarea>
+ <div class="row" style="justify-content:flex-end"><button id="dlg-extra" hidden></button><button id="dlg-cancel">Cancel</button><button class="pri" id="dlg-ok">OK</button></div></dialog>
+<script src="rubric.js"></script><script src="review.js"></script><script src="core.js"></script><script src="prompt.js"></script>
+<script src="frames.js"></script><script src="motion.js"></script><script src="providers.js"></script><script src="report.js"></script><script src="ui.js"></script>
+</body></html>

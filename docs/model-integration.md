@@ -37,3 +37,19 @@ and fill the currently-MOCKED slots.
    the best one into the MOCKED slots behind the validation plan.
 
 Until step 3 shows signal, the report's cause/drill slots stay MOCKED.
+
+## Update 2026-11-28: the app can now ask a model
+
+The "integration point" above is built, in the browser app rather than in
+the Python report: `app/` captures still frames of a marked point, sends
+them with the `frames-v1` prompt, checks the reply's form and stores it
+unverified (see app/README.txt and docs/app-limits.md). It can use Claude
+through a hosted page, or the user's own key for Anthropic, Gemini or an
+OpenAI-compatible endpoint.
+
+What that changes: step 3 of "Cheapest honest test" no longer needs a
+chat window and copy-and-paste. What it does not change: everything under
+"What is NOT established". No model has been called from the app yet, cost
+and latency are still unmeasured, and whether a model can attribute
+anything useful from this camera is still an open question. The MOCKED
+slots in `ppperf.report` stay mocked.

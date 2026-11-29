@@ -52,3 +52,11 @@ def test_actual_facts_rendered():
 
 def test_mocked_disclaimer_says_not_from_footage():
     assert "NOT derived from the footage" in MOCK_CAUSE
+
+
+def test_one_sided_point_list_is_called_out():
+    r = _report()
+    assert "Incomplete point list" not in render(r, "T")
+    r["one_sided_note"] = "Only the right score zone is watched."
+    assert "Incomplete point list" in render(r, "T")
+    assert "Only the right score zone is watched." in render(r, "T")

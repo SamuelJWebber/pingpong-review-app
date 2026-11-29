@@ -1,0 +1,15 @@
+Table tennis practice card
+practice-demo.mp4
+
+My cue: Demo cue met during the marked interval
+My observations: 1/2 met (50%) · 1 unclear · 1 with no opportunity · 0 unmarked
+
+Points in the source video
+Point 1  0:00.00–0:02.00  Met cue
+Point 2  0:02.00–0:04.00  Missed cue
+Point 3  0:04.00–0:06.00  Unclear
+Point 4  0:06.00–0:08.00  No opportunity
+
+Next session: use the same cue and point-selection rule.
+Date: __________  Met: _____  Missed: _____  Unclear: _____  No opportunity: _____
+Success rate = met / (met + missed).

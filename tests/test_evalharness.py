@@ -102,3 +102,63 @@ def test_blind_sheet_hides_cut_identity():
     assert "pipeline" not in rows[0]["text"] and "pipeline" not in rows[0]["blind_id"]
     # deterministic for the same seed
     assert blind_sheet(outs, seed=42)[0]["blind_id"] == rows[0]["blind_id"]
+
+
+def test_reconcile_empty_is_a_value_error():
+    with pytest.raises(ValueError):
+        reconcile([])
+
+
+def test_two_coaches_agree_on_taxonomy_cause_despite_different_wording():
+    from ppperf.evalharness import CAUSE_TAXONOMY
+    a = CoachLabel("p1", "coach-a", True, "near player's return went long", "get back to ready", "quick",
+                   cause="rally unforced error")
+    b = CoachLabel("p1", "coach-b", True, "Near player hit it long.", "reset your stance", "quick",
+                   cause="rally unforced error")
+    t = reconcile([a, b])
+    assert t.coach_agreement and t.agreement_basis == "cause"
+    c = CoachLabel("p1", "coach-c", True, "x", "y", "quick", cause="forced by opponent placement")
+    assert not reconcile([a, c]).coach_agreement
+    with pytest.raises(ValueError, match="taxonomy"):
+        reconcile([CoachLabel("p1", "c", True, "x", "y", "quick", cause="bad luck")])
+    assert "not determinable" in CAUSE_TAXONOMY
+    # free text only: same meaning in other words still counts as disagreement,
+    # and the basis says why
+    d = CoachLabel("p1", "coach-d", True, "Near player hit it long.", "reset your stance", "quick")
+    e = CoachLabel("p1", "coach-e", True, "near player's return went long", "get back to ready", "quick")
+    t2 = reconcile([d, e])
+    assert not t2.coach_agreement and t2.agreement_basis == "free-text"
+    # trimming and case no longer break a match
+    f = CoachLabel("p1", "coach-f", True, " Net  error ", "Recover stance", "quick")
+    assert reconcile([_labels()[0], f]).coach_agreement
+
+
+def test_abstention_rates_per_class_and_cut_with_intervals():
+    from ppperf.evalharness import abstention_rates
+    det = reconcile(_labels("p1"))
+    ind = reconcile([CoachLabel("p2", "coach-a", False, "unclear", "none", "long"),
+                     CoachLabel("p2", "coach-b", False, "unclear", "none", "long")])
+    dis = reconcile(_labels("p3", agree=False))
+    outs = [
+        ModelOutput("p1", "full-context", "r1", [], True, "a"),
+        ModelOutput("p1", "pipeline", "r2", [], False, "a"),
+        ModelOutput("p2", "full-context", "r3", [], True, "a"),   # committed where coaches say indeterminate
+        ModelOutput("p3", "full-context", "r4", [], True, "a"),
+    ]
+    r = abstention_rates(outs, [det, ind, dis])
+    assert r["quick|full-context"]["commits_when_determinable"]["rate"] == 1.0
+    assert r["quick|pipeline"]["commits_when_determinable"]["rate"] == 0.0
+    assert r["long|full-context"]["abstains_when_not_determinable"]["k"] == 0
+    lo, hi = r["quick|full-context"]["commits_when_determinable"]["wilson95"]
+    assert hi - lo > 0.5  # one point: the interval says how little that is
+    assert r["quick|full-context"]["abstains_when_not_determinable"]["rate"] is None
+    assert r["coach_disagreement"] == 1
+
+
+def test_factual_accuracy_by_class():
+    from ppperf.evalharness import factual_accuracy_by_class
+    truths = [reconcile(_labels("p1"))]
+    outs = [ModelOutput("p1", "pipeline", "r1", ["c1", "c2"], True, "a")]
+    res = factual_accuracy_by_class(
+        [ClaimVerdict("r1", "c1", True), ClaimVerdict("r1", "c2", False)], outs, truths)
+    assert res["quick|pipeline"]["k"] == 1 and res["quick|pipeline"]["n"] == 2

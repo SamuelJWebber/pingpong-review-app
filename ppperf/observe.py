@@ -69,7 +69,10 @@ def features_series(
             m = diff_mask(prev, frame)
             m[sb] = False
             c = centroid(m)
-            out.append(FrameFeatures(round((i + 1) / fps, 1), int(m.sum()),
+            # i is the index of the CURRENT frame, so its time is i / fps.
+            # (Until 2026-11-28 this was (i + 1) / fps, one sample late and
+            # 0.1 s out of step with ppperf.rally at the default 10 fps.)
+            out.append(FrameFeatures(round(i / fps, 1), int(m.sum()),
                                      round(c[0], 3) if c else None, round(c[1], 3) if c else None))
         prev = frame
     return out

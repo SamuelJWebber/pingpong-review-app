@@ -1,7 +1,9 @@
-"""Tests for template-matching score reads and point-event pairing.
+"""Tests for template-matching score reads on the fixture panel crops.
 
-Video-dependent analysis is validated manually (docs/video-first-mvp.md);
-these tests cover the pure logic and the fixture panel crops.
+These need the withheld panel crops and skip on a clean checkout. The
+pure point-pairing tests that used to live here moved to
+tests/test_rally_logic.py on 2026-11-28: conftest skips by file, so they
+were being skipped too although they need no fixture.
 """
 
 import numpy as np
@@ -9,7 +11,6 @@ from PIL import Image
 
 from ppperf.scoreboard import PINGPOD_SAMPLE_1080P as CAL
 from ppperf.scoretm import build_templates, read_score_cells, split_cells, _white_mask
-from ppperf.rally import find_motion_bursts, find_score_changes, pair_points
 
 
 def _templates():
@@ -38,31 +39,3 @@ def test_split_cells_two_digits():
     x, y, w, h = CAL.big_left
     mask = _white_mask(t5.crop((x, y, x + w, y + h)).resize((w * 2, h * 2), Image.LANCZOS))
     assert len(split_cells(mask)) == 2
-
-
-def test_find_motion_bursts():
-    s = np.array([1.0] * 50 + [5.0] * 8 + [1.0] * 42)
-    bursts = find_motion_bursts(s, fps=10, thr_mult=1.0)
-    assert len(bursts) == 1
-    assert abs(bursts[0].start - 5.0) < 0.2
-    assert abs(bursts[0].end - 5.8) < 0.2
-
-
-def test_find_score_changes():
-    a = np.zeros((20, 10, 10))
-    a[15:] = 255  # changes at frame 15 of 10fps -> t=1.5s
-    assert find_score_changes(a, fps=10) == [1.5]
-    assert find_score_changes(np.zeros((20, 10, 10)), fps=10) == []
-
-
-def test_pair_points_uses_motion_for_clip_start():
-    bursts = find_motion_bursts(np.array([1.0] * 50 + [5.0] * 8 + [1.0] * 100), fps=10, thr_mult=1.0)
-    events = pair_points([8.0], bursts, side="right")
-    assert events[0].clip_start == bursts[0].start
-    assert events[0].score_change_at == 8.0
-    assert events[0].confidence == "paired"
-
-
-def test_pair_points_score_only_when_no_burst():
-    events = pair_points([8.0], [], side="right")
-    assert events[0].confidence == "score-only"

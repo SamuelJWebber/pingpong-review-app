@@ -83,3 +83,27 @@ def test_timestamp_line_starting_with_4_dot_is_not_a_coaching_header():
         "4) Coaching\nNear player: NO COACHING SUPPORTED.\nFar player: NO COACHING SUPPORTED.\n"
     )
     assert check_response(text) == []
+
+
+def _seen(line: str) -> list[str]:
+    return check_response("1) boundaries UNCERTAIN\n2)\n0.5-1.0 s [SEEN] " + line + "\n"
+                          "3) NOT DETERMINABLE\n4) coaching: NO COACHING SUPPORTED\n")
+
+
+def test_stroke_names_and_outcomes_tagged_seen_are_flagged():
+    # Synthetic lines. Before 2026-11-28 none of these was flagged.
+    for line, word in (("The far player hits a forehand smash that wins the rally.", "smash"),
+                       ("The near player misses the ball long.", "misses"),
+                       ("A backhand goes into the net.", "backhand"),
+                       ("The rally continues.", "rally")):
+        flags = _seen(line)
+        assert any("ball-dependent event tagged SEEN" in f for f in flags), line
+        assert any(word in f for f in flags), (line, flags)
+
+
+def test_body_movement_that_reuses_a_ball_word_is_not_flagged():
+    # Synthetic lines. Before 2026-11-28 "lands" and "pushes" were flagged here.
+    for line in ("The near player returns to a ready stance and lands on his left foot.",
+                 "The near player pushes off his back foot.",
+                 "The far player steps left and blocks the view of the table end."):
+        assert _seen(line) == [], line

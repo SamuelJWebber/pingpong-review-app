@@ -21,16 +21,39 @@ FRAMING = (
     "score-pattern read only; technique causes need video or charting evidence"
 )
 
+WEAK = "weak: the 95% interval is too wide to tell this apart from chance"
+SUPPORTED = "supported: the 95% interval excludes the comparison value"
+
+
+def wilson_interval(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
+    """95% Wilson score interval (same formula as ppperf.evalharness)."""
+    if n == 0:
+        return (0.0, 1.0)
+    p = k / n
+    denom = 1 + z * z / n
+    center = (p + z * z / (2 * n)) / denom
+    margin = (z / denom) * ((p * (1 - p) / n + z * z / (4 * n * n)) ** 0.5)
+    return (max(0.0, center - margin), min(1.0, center + margin))
+
+
+def _pct_interval(k: int, n: int) -> str:
+    lo, hi = wilson_interval(k, n)
+    return f"95% interval {round(100 * lo)}-{round(100 * hi)}%, n={n}"
+
 
 def advice_for(m: MatchStats, player: str = "A") -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     me, opp = m.sides[player], m.sides["B" if player == "A" else "A"]
 
     if me.serve_win_pct is not None and me.receive_win_pct is not None:
+        s_lo, s_hi = wilson_interval(me.serve_won, me.serve_total)
+        r_lo, r_hi = wilson_interval(me.receive_won, me.receive_total)
         if me.serve_win_pct < 50 and me.serve_total >= 8:
             out.append({
                 "area": "serve",
                 "evidence": f"won {me.serve_won}/{me.serve_total} points on own serve ({me.serve_win_pct}%)",
+                "interval": _pct_interval(me.serve_won, me.serve_total),
+                "strength": SUPPORTED if s_hi < 0.5 else WEAK,
                 "suggestion": "Own-serve points should be your stronger half. Review serve plus first attack; check whether serves are setting up the third ball or giving easy returns.",
                 "framing": FRAMING,
             })
@@ -38,6 +61,8 @@ def advice_for(m: MatchStats, player: str = "A") -> list[dict[str, Any]]:
             out.append({
                 "area": "receive",
                 "evidence": f"won {me.receive_won}/{me.receive_total} receive points ({me.receive_win_pct}%)",
+                "interval": _pct_interval(me.receive_won, me.receive_total),
+                "strength": SUPPORTED if r_hi < 0.4 else WEAK,
                 "suggestion": "Return games are the leak. Practice receiving against the serves you faced; watch replay clips of lost receive points before the next session.",
                 "framing": FRAMING,
             })
@@ -47,6 +72,10 @@ def advice_for(m: MatchStats, player: str = "A") -> list[dict[str, Any]]:
             out.append({
                 "area": "balance",
                 "evidence": f"serve {me.serve_win_pct}% vs receive {me.receive_win_pct}% ({gap:+.1f} gap)",
+                "interval": f"serve {_pct_interval(me.serve_won, me.serve_total)}; "
+                            f"receive {_pct_interval(me.receive_won, me.receive_total)}",
+                # the two halves differ only if their intervals do not overlap
+                "strength": SUPPORTED if (s_lo > r_hi or r_lo > s_hi) else WEAK,
                 "suggestion": f"Big split between the two halves of your game; the {weaker} side decides your matches right now.",
                 "framing": FRAMING,
             })
@@ -92,6 +121,13 @@ def advice_for(m: MatchStats, player: str = "A") -> list[dict[str, Any]]:
 
 def why_winner_won(m: MatchStats) -> dict[str, Any]:
     """Score-level read of what decided the match, for the winner."""
+    if m.winner is None:
+        return {
+            "winner": None,
+            "game_score": m.game_score,
+            "deciding_factors": ["match not decided: the games are level"],
+            "framing": "score-level only; does not capture technique, tactics or luck on net/edge balls",
+        }
     w = m.sides[m.winner]
     l = m.sides["B" if m.winner == "A" else "A"]
     factors = []
