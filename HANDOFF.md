@@ -10,6 +10,7 @@
 - `PYTHONPATH=. python3 -m pytest tests -q`: 105 passed, 12 skipped
 - `node --test jstests/*.test.js`: 54 pass
 - e2e (`scripts/e2e_app.js`, synthetic video, port 9444): 180 PASS, ALL PASSED
+  (181 with the key fix on the branch)
 - CI: `.github/workflows/tests.yml` runs pytest and node on push and PR (no e2e).
 
 ## Done on 2026-11-29 (work orders WO-1, WO-2, WO-4)
@@ -27,20 +28,27 @@
   private (pending: see Open).
 
 ## Open
-- (a) Own API key stored in localStorage `pp-model-v1` (app/providers.js); other
-  file:// pages can read it. Fix in progress on branch claude/work-orders-2026-11-29.
+- (a) Own API key in localStorage `pp-model-v1`, readable by other file:// pages.
+  FIXED on branch claude/work-orders-2026-11-29 (047559a), NOT yet on main: the key
+  stays in memory unless "Remember keys on this computer" is ticked; keys stored by
+  older versions are ignored. Branch: pytest 105/12, node 54, e2e 181 PASS.
+  Merging it needs Sam's yes (asked 2026-11-29; he asked about the risks, no yes yet).
+  Until it merges, do not type a key into the page opened from disk.
 - (b) `window.PP_AUTO_DIALOG` (app/ui.js) answers the consent dialog that sends frames.
   It is meant for tests only; any script in the page can set it.
 - (c) Cost: consent once per provider per page load; "Review all" sends up to 12
   points of up to 8 images each at max_tokens 4096, with no count or cost shown first.
 - (d) Default model ids have never been called live.
-- Repo visibility change to private.
+- Repo visibility: Sam chose "make it private" (2026-11-29). No tool in the session
+  could change it; Sam does it in GitHub Settings > General > Danger Zone. Once private,
+  each CI run uses about 1 Actions minute of the 2,000 a month.
 
 ## Private material
 - Footage, frame sheets and the source list live in Sam's Drive (PRIVATE-MANIFEST.md).
 
 ## Next
-- WO-3: next-session guide plus private hosted page (before Dec 14).
+- WO-3: next-session guide plus private hosted page (before Dec 14). PR #2 is on main,
+  so it can start. The hosted page needs no key, so it does not wait on (a).
 
 ## Unverified
 - No real model call; no real footage through the app; no phone test;
