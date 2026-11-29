@@ -134,6 +134,12 @@ def main() -> None:
     here = Path(__file__).resolve().parent.parent
     fx = here / "tests" / "fixtures"
     cal = PINGPOD_SAMPLE_1080P
+    missing = [n for n in ("scoreboard_panel_t5.png", "scoreboard_panel_t22.png") if not (fx / n).exists()]
+    if missing:
+        raise SystemExit(
+            "The demo templates are built from two labeled panel crops that are withheld from the "
+            f"public repo (tests/fixtures/{', tests/fixtures/'.join(missing)}). Without them this "
+            "command cannot read a score. Use build_templates() with your own labeled crops.")
     t5 = Image.open(fx / "scoreboard_panel_t5.png")
     t22 = Image.open(fx / "scoreboard_panel_t22.png")
     templates = build_templates([

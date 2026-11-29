@@ -90,10 +90,14 @@ ground truth; not accuracy-validated.</p><p>{esc(assistant_review)}</p></div>"""
     queue = "".join(
         f"<li>Point {i}: watch the candidate clip and tag what actually ended it</li>"
         for i in report["review_queue"])
+    one_sided = report.get("one_sided_note")
+    one_sided_html = (f'<div class="scope"><b>Incomplete point list:</b> {esc(one_sided)}</div>'
+                      if one_sided else "")
     return f"""<!doctype html><html><head><meta charset="utf-8"><style>{CSS}</style>
 <title>{esc(title)}</title></head><body>
 <h1>{esc(title)}</h1>
 <p class="meta">points detected: {report['points_detected']}</p>
+{one_sided_html}
 <div class="scope"><b>Scope:</b> {esc(report['scope_note'])}<br>
 <span class="tag a">ACTUAL</span> measured from this video &middot;
 <span class="tag t">TEMPLATE</span> generic checklist, not from footage &middot;

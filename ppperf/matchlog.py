@@ -53,9 +53,33 @@ def game_score(winners: Sequence[str]) -> tuple[int, int]:
     return winners.count("A"), winners.count("B")
 
 
+def decided_at(winners: Sequence[str], target: int = 11) -> int | None:
+    """Number of points after which the game is first decided, or None.
+
+    A game is decided the first time one player has `target` or more points
+    and leads by two.
+    """
+    a = b = 0
+    for i, w in enumerate(winners, 1):
+        if w not in PLAYERS:
+            raise ValueError(f"unknown point winner {w!r}; use 'A' or 'B'")
+        if w == "A":
+            a += 1
+        else:
+            b += 1
+        if max(a, b) >= target and abs(a - b) >= 2:
+            return i
+    return None
+
+
 def is_complete(winners: Sequence[str], target: int = 11) -> bool:
-    a, b = game_score(winners)
-    return max(a, b) >= target and abs(a - b) >= 2
+    """True only for a game that ends exactly when it is decided.
+
+    Before 2026-11-28 a sequence with points recorded AFTER the game was
+    decided also passed (15-3, or 11-5 plus one more point). Such a log is a
+    charting error, and the extra points shifted serve/receive totals.
+    """
+    return decided_at(winners, target) == len(winners)
 
 
 def longest_run(winners: Sequence[str], player: str) -> int:
@@ -109,14 +133,18 @@ class GameStats:
 @dataclass
 class MatchStats:
     games: list[GameStats]
-    winner: str
+    winner: str | None  # None when the games are level (match not decided)
     game_score: tuple[int, int]
     sides: dict[str, SideStats]
 
 
 def analyze_game(winners: Sequence[str], first_server: str, target: int = 11) -> GameStats:
-    if not is_complete(winners, target):
+    n = decided_at(winners, target)
+    if n is None:
         raise ValueError("incomplete game")
+    if n != len(winners):
+        raise ValueError(
+            f"{len(winners) - n} point(s) recorded after the game was decided at point {n}")
     servers = assign_servers(winners, first_server, target)
     sides = {p: SideStats() for p in PLAYERS}
     for w, s in zip(winners, servers):
@@ -153,7 +181,7 @@ def analyze_match(games: Sequence[tuple[Sequence[str], str]]) -> MatchStats:
             ms.receive_won += s.receive_won
             ms.receive_total += s.receive_total
             ms.longest_run = max(ms.longest_run, s.longest_run)
-    winner = "A" if game_wins["A"] > game_wins["B"] else "B"
+    winner = None if game_wins["A"] == game_wins["B"] else ("A" if game_wins["A"] > game_wins["B"] else "B")
     return MatchStats(
         games=stats,
         winner=winner,

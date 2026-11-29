@@ -12,8 +12,10 @@ GAME = list("AABBAABBAABAAABAA")
 # B serves {2,3,6,7,10,11,14,15}
 
 # Balanced game, first server A, A wins 11-6 with no dominant pattern.
-# index: 0A 1A 2B 3A 4A 5A 6A 7B 8A 9B 10A 11B 12B 13A 14A 15A 16B
-BALANCED = list("AABAAAABABABBAAAB")
+# index: 0A 1A 2B 3A 4A 5A 6A 7B 8A 9B 10A 11B 12B 13B 14A 15A 16A
+# (Corrected 2026-11-28: the earlier string ended ...AAAB, which reaches 11-5
+# after 16 points and then records a 17th. That is not a possible game.)
+BALANCED = list("AABAAAABABABBBAAA")
 
 
 def test_game_complete():
@@ -65,3 +67,25 @@ def test_match_rollup():
     a = m.sides["A"]
     assert a.serve_total == 9 + 5 + 6  # game2 (B first): A serves 5
     assert a.serve_won == 9 + 0 + 6
+
+
+def test_points_after_the_game_is_decided_are_rejected():
+    import pytest
+    from ppperf.matchlog import decided_at
+    overlong = list("AABAAAABABABBAAAB")  # 11-5 after 16 points, then one more
+    assert decided_at(overlong) == 16
+    assert not is_complete(overlong)
+    with pytest.raises(ValueError, match="after the game was decided"):
+        analyze_game(overlong, "A")
+    assert not is_complete(list("A" * 15 + "B" * 3))
+    with pytest.raises(ValueError, match="incomplete"):
+        analyze_game(list("AAAA"), "A")
+    with pytest.raises(ValueError, match="unknown point winner"):
+        decided_at(list("AAXA"))
+
+
+def test_level_games_have_no_winner():
+    m = analyze_match([(list("A" * 11), "A"), (list("B" * 11), "B")])
+    assert m.game_score == (1, 1) and m.winner is None
+    from ppperf.coach import why_winner_won
+    assert why_winner_won(m)["winner"] is None

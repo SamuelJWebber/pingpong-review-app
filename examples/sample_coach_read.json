@@ -3,6 +3,8 @@
     {
       "area": "balance",
       "evidence": "serve 65.4% vs receive 44.0% (+21.4 gap)",
+      "interval": "serve 95% interval 46-81%, n=26; receive 95% interval 27-63%, n=25",
+      "strength": "weak: the 95% interval is too wide to tell this apart from chance",
       "suggestion": "Big split between the two halves of your game; the receive side decides your matches right now.",
       "framing": "score-pattern read only; technique causes need video or charting evidence"
     },

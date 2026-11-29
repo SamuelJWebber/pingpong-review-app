@@ -40,7 +40,7 @@ docs/point-review-2026-11-26-oct20.md) the serve and end times differ for some c
   and possibly a second serve later (not checked at dense fps). Treat p4 as "one point at the start plus unverified remainder".
 - p5: serve toss at clip ~2.7-3.2 (source ~1394.7-1395.2), later than the table's ~1393.5-94. End of rallying ~clip 4.8-5.0 (source ~1397), consistent with the table to within about 0.5s.
 - p3: first ball contact at clip ~3.0-3.5 (consistent with the table), last near stroke at ~6.5, paddle lowered 6.8 (table: ~1317 = clip 8, roughly consistent).
-- p1: last dense-checked stroke ~6.5, near paddle lowered 7.0 (table ~1360 = clip 8). The start 0-4s was not checked at dense fps.
+- p1: last dense-checked stroke ~6.5, near paddle lowered 7.0 (table ~860 = clip 8; an earlier version of this line said ~1360, a typo, fixed 2026-11-28). The start 0-4s was not checked at dense fps.
 - p2 and p6 were not checked at dense fps. Their "complete point" status is unverified. The earlier statement that p2/p4/p6 "start mid-rally" is withdrawn for p4 and unverified for p2/p6.
 Net: "six complete points" is withdrawn. Status: p3, p4 (first ~4s) and p5 contain a serve-to-end sequence per dense frames. p1, p2, p6 unverified.
 The ball-retrieval-implies-loser inference in the first review is withdrawn. No winner is inferred anywhere.

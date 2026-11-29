@@ -76,5 +76,9 @@ def overall_label(run: dict) -> str:
     """The one-line trust label shown next to a run's output."""
     checks = run["verification"]["checks"]
     n_ok = sum(1 for c in checks if c["state"] == "CONFIRMED-CORRECT")
+    n_bad = sum(1 for c in checks if c["state"] == "CONFIRMED-WRONG")
+    # A claim that was checked and found wrong must show in the one-line
+    # label; before 2026-11-28 it was only visible as a lower "verified" count.
+    wrong = f" {n_bad} checked claim{'s' if n_bad != 1 else ''} CONFIRMED WRONG." if n_bad else ""
     return (f"MODEL OUTPUT - UNVERIFIED. {n_ok}/{len(checks)} checkable claims "
-            f"verified against local frames. Not coach truth; single point, no accuracy claim.")
+            f"verified against local frames.{wrong} Not coach truth; single point, no accuracy claim.")

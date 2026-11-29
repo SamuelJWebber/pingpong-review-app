@@ -229,9 +229,11 @@ function pick(s) {{
   render();
 }}
 function sel(i) {{ cur = i; render(); }}
+// Fixture text (claims, summaries derived from model output) is data, never markup.
+function esc(s) {{ const d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }}
 function tag(state) {{
   const cls = state==='CONFIRMED-CORRECT' ? 'ok' : (state==='CONFIRMED-WRONG' ? 'bad' : 'nv');
-  return '<span class="tag ' + cls + '">' + state + '</span>';
+  return '<span class="tag ' + cls + '">' + esc(state) + '</span>';
 }}
 function render() {{
   const pts = document.getElementById('pts');
@@ -278,14 +280,14 @@ function render() {{
     if (pp) {{
       d.innerHTML = '<span class="tag u">MODEL-DERIVED SUMMARY - UNVERIFIED</span> '
         + '<b>' + (side==='near' ? 'Near' : 'Far') + ' player</b><br>'
-        + '<b>Top correction:</b> ' + pp.top_correction
-        + ' <span class="meta">(' + pp.evidence + ')</span><br>'
-        + '<b>Practice priority:</b> ' + pp.practice_priority;
+        + '<b>Top correction:</b> ' + esc(pp.top_correction)
+        + ' <span class="meta">(' + esc(pp.evidence) + ')</span><br>'
+        + '<b>Practice priority:</b> ' + esc(pp.practice_priority);
     }} else {{
       d.innerHTML = '<span class="tag nv">ABSTENTION</span> '
         + '<b>' + (side==='near' ? 'Near' : 'Far') + ' player</b><br>'
         + '<span class="meta">Not determinable from this clip: '
-        + (r.summ.abstention_reason || 'the model said the footage does not show enough for this player.') + '</span>';
+        + esc(r.summ.abstention_reason || 'the model said the footage does not show enough for this player.') + '</span>';
     }}
     sw.appendChild(d);
   }} else {{
@@ -297,7 +299,7 @@ function render() {{
   r.checks.forEach(c => {{
     const d = document.createElement('div');
     d.className = 'check';
-    d.innerHTML = tag(c.state) + ' ' + c.claim + ' <span class="meta">(checked against: ' + c.checked_against + ')</span>';
+    d.innerHTML = tag(c.state) + ' ' + esc(c.claim) + ' <span class="meta">(checked against: ' + esc(c.checked_against) + ')</span>';
     ck.appendChild(d);
   }});
 }}

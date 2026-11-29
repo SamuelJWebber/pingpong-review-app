@@ -117,3 +117,26 @@ def test_review_has_beside_layout_clickable_markers_and_clear_derived_label():
     assert "ABSTENTION" in out
     assert "model abstained" in out
     assert "r.summ.abstention_reason" in out
+
+
+def test_label_names_a_claim_that_was_checked_and_found_wrong():
+    run = _run()
+    run["verification"]["checks"][0]["state"] = "CONFIRMED-WRONG"
+    label = overall_label(run)
+    assert "0/2" in label and "1 checked claim CONFIRMED WRONG" in label and "UNVERIFIED" in label
+    assert "CONFIRMED WRONG" not in overall_label(_run())
+
+
+def test_fixture_text_reaches_the_page_only_through_the_escaper():
+    # Claims and analyst summaries are built from model output. The page
+    # script must not concatenate them into innerHTML unescaped.
+    run = _run()
+    run["analyst_summary"] = {"near": {"top_correction": "a", "evidence": "b", "practice_priority": "c"},
+                              "far": None, "abstention_reason": "r"}
+    out = render_run_review([run])
+    for raw in ("' + c.claim + '", "' + c.checked_against + '", "' + pp.top_correction",
+                "' + pp.evidence + '", "' + pp.practice_priority;"):
+        assert raw not in out, raw
+    for safe in ("esc(c.claim)", "esc(c.checked_against)", "esc(pp.top_correction)",
+                 "esc(pp.evidence)", "esc(pp.practice_priority)", "esc(r.summ.abstention_reason"):
+        assert safe in out, safe

@@ -113,11 +113,21 @@ def match_report(video: Path, player_side: str = "left") -> dict[str, Any]:
     for i, ev in enumerate(events, 1):
         diagnoses.append(diagnose_point(ev, i, None))
     lost = [d for d in diagnoses if d.loser_side == player_side]
+    monitored = list(analysis.get("sides_monitored") or ["right"])
+    one_sided = set(monitored) != {"left", "right"}
     return {
         "video": str(video),
         "player_side": player_side,
         "points_detected": len(diagnoses),
-        "points_lost_by_player": len(lost),
+        "sides_monitored": monitored,
+        # A count of the player's lost points needs every point in the
+        # timeline. With one score zone watched it is unknown, not zero.
+        "points_lost_by_player": None if one_sided else len(lost),
+        "one_sided_note": (
+            f"Only the {' and '.join(monitored)} score zone is watched, so points won by the "
+            "other side are not detected. The point list is incomplete and no count of points "
+            "won or lost by a player can be read from it."
+        ) if one_sided else None,
         "diagnoses": [asdict(d) for d in diagnoses],
         "review_queue": review_queue(lost or diagnoses),
         "scope_note": (
