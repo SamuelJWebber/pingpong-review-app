@@ -18,9 +18,9 @@ Examples and tests use synthetic ffmpeg video only (scripts/make_synthetic_video
 - any model API, or the hosted Claude (`window.claude`), from an agent session.
 
 ## Tests
-- `PYTHONPATH=. python3 -m pytest tests -q` (main on 2026-11-29: 80 passed, 16 skipped;
+- `PYTHONPATH=. python3 -m pytest tests -q` (main after PR #2, 2026-11-29: 105 passed, 12 skipped;
   the skips need withheld fixtures)
-- `node --test jstests/*.test.js` (main: 18 pass)
+- `node --test jstests/*.test.js` (main: 54 pass)
 - Browser e2e: `sh scripts/make_synthetic_videos.sh DIR` then
   `node scripts/e2e_app.js DIR/main.mp4 DIR/other.mp4 OUTDIR`.
   Needs google-chrome and ffmpeg, uses port 9444: run one e2e at a time.
